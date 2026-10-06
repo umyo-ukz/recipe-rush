@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Course deliverables (not for the repo)
+docs/sprint1-review.md
