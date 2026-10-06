@@ -9,6 +9,11 @@
 
    Usability (all ages): sentence case, ≥17px body text, ink-on-cream
    contrast, ≥48px targets, visible focus rings, labels above fields.
+
+   Light is the original; dark (`[data-theme="dark"]` on <html>) is the
+   same box by lamplight — warm dark paper, off-white ink, brighter
+   clay. Butter stays light-on-dark so every sticker keeps dark text
+   via --on-butter. Set by src/theme.ts + the boot script in index.html.
    ═══════════════════════════════════════════════════════════════════ */
 
 :root {
@@ -19,10 +24,13 @@
   --clay: #c2451e;             /* primary action, links */
   --clay-dark: #9e3717;
   --butter: #f3c53d;           /* highlights, tags, step numbers */
+  --on-butter: #2b2118;        /* text on butter — dark in both themes */
   --tint: #f3e6d2;             /* community band wash */
   --soft: #7a6a5c;             /* secondary text */
   --line: rgba(43, 33, 24, 0.2);
   --line-soft: rgba(43, 33, 24, 0.32);
+  --shadow-ink: rgba(43, 33, 24, 0.14);
+  --tile-wash: rgba(243, 197, 61, 0.16);
 
   /* Type */
   --font-display: "Fraunces", ui-serif, Georgia, serif;
@@ -35,8 +43,40 @@
   --radius-tile: 12px;
 
   /* Signature: hard offset print shadow, never a soft blur */
-  --push: 4px 4px 0 rgba(43, 33, 24, 0.14);
-  --push-lg: 6px 6px 0 rgba(43, 33, 24, 0.14);
+  --push: 4px 4px 0 var(--shadow-ink);
+  --push-lg: 6px 6px 0 var(--shadow-ink);
+
+  color-scheme: light;
+}
+
+/* ── Dark mode — the same recipe box by lamplight ──────────────── */
+[data-theme="dark"] {
+  --paper: #221b13;            /* warm near-black */
+  --card: #2c241b;
+  --ink: #f2e9dc;              /* warm off-white */
+  --clay: #e8703f;             /* brighter clay so it reads on dark */
+  --clay-dark: #d95f2e;
+  --tint: #372d21;
+  --soft: #b3a396;
+  --line: rgba(242, 233, 220, 0.2);
+  --line-soft: rgba(242, 233, 220, 0.32);
+  --shadow-ink: rgba(10, 6, 3, 0.55);
+  --tile-wash: rgba(243, 197, 61, 0.12);
+
+  color-scheme: dark;
+}
+
+/* Theme crossfade — active only while the palette is switching
+   (see toggleTheme in src/theme.ts), so the app eases between the
+   two palettes instead of snapping. background-image (the select
+   chevron) can't transition and will simply swap. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 0.3s ease, color 0.3s ease,
+    border-color 0.3s ease, box-shadow 0.3s ease,
+    outline-color 0.3s ease, fill 0.3s ease !important;
 }
 
 /* ── Base ──────────────────────────────────────────────────────── */
@@ -76,7 +116,7 @@ textarea {
 
 ::selection {
   background: var(--butter);
-  color: var(--ink);
+  color: var(--on-butter);
 }
 
 a {
@@ -103,7 +143,7 @@ a {
 
 .display-heading .tone {
   background: var(--butter);
-  color: var(--ink);
+  color: var(--on-butter);
   padding: 0 8px;
   border-radius: 10px;
   -webkit-box-decoration-break: clone;
@@ -161,7 +201,7 @@ a {
 
 .btn-primary:active {
   translate: 3px 3px;
-  box-shadow: 1px 1px 0 rgba(43, 33, 24, 0.14);
+  box-shadow: 1px 1px 0 var(--shadow-ink);
 }
 
 .btn-outline {
@@ -209,7 +249,7 @@ a {
   top: 10px;
   left: 10px;
   background: var(--butter);
-  color: var(--ink);
+  color: var(--on-butter);
   border: 1.5px solid var(--ink);
   border-radius: 8px;
   font-weight: 700;
@@ -252,7 +292,7 @@ a {
   background: var(--clay);
   border: 1.5px solid var(--ink);
   border-radius: 10px;
-  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.14);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
   font-size: 17px;
   line-height: 1;
 }
@@ -261,6 +301,26 @@ a {
   display: flex;
   align-items: center;
   gap: 20px;
+}
+
+/* Theme toggle — light/dark switch in the nav */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--tint);
 }
 
 .nav-link {
@@ -419,8 +479,9 @@ input[type="search"]::-webkit-search-decoration {
 
 .tab.active {
   background: var(--butter);
+  color: var(--on-butter);
   border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.14);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
 }
 
 .reset-filters {
@@ -468,6 +529,7 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .recipe-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -488,7 +550,7 @@ input[type="search"]::-webkit-search-decoration {
 
 .recipe-card:active {
   translate: 2px 2px;
-  box-shadow: 1px 1px 0 rgba(43, 33, 24, 0.14);
+  box-shadow: 1px 1px 0 var(--shadow-ink);
 }
 
 .recipe-card .recipe-tile {
@@ -498,10 +560,9 @@ input[type="search"]::-webkit-search-decoration {
   justify-content: center;
   width: 100%;
   aspect-ratio: 1;
-  background: rgba(243, 197, 61, 0.16);
+  background: var(--tile-wash);
   border: 1.5px dashed var(--line-soft);
   border-radius: var(--radius-tile);
-  font-size: clamp(64px, 8vw, 100px);
   margin-bottom: 12px;
 }
 
@@ -562,6 +623,7 @@ input[type="search"]::-webkit-search-decoration {
   top: -15px;
   left: 24px;
   background: var(--butter);
+  color: var(--on-butter);
   border: 1.5px solid var(--ink);
   border-radius: 8px;
   padding: 5px 14px;
@@ -631,6 +693,12 @@ input[type="search"]::-webkit-search-decoration {
   padding-right: 46px;
 }
 
+/* The chevron SVG's ink fill is baked into the data-URI, so dark mode
+   needs its own copy with the warm off-white fill. */
+[data-theme="dark"] .form-card select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%23f2e9dc'/%3E%3C/svg%3E");
+}
+
 .form-card .btn {
   width: 100%;
   justify-content: center;
@@ -682,6 +750,7 @@ input[type="search"]::-webkit-search-decoration {
 
 .form-tabs button.active {
   background: var(--butter);
+  color: var(--on-butter);
   border: 2px solid var(--ink);
 }
 
@@ -723,6 +792,7 @@ input[type="search"]::-webkit-search-decoration {
 
 .emoji-pick button.picked {
   background: var(--butter);
+  color: var(--on-butter);
   border: 2px solid var(--ink);
 }
 
@@ -781,7 +851,7 @@ input[type="search"]::-webkit-search-decoration {
 .detail-photo {
   width: 100%;
   aspect-ratio: 16 / 10;
-  background: rgba(243, 197, 61, 0.16);
+  background: var(--tile-wash);
   border: 1.5px dashed var(--line-soft);
   border-radius: var(--radius-tile);
   display: flex;
@@ -838,7 +908,7 @@ input[type="search"]::-webkit-search-decoration {
   justify-content: center;
   font-weight: 700;
   font-size: 16px;
-  color: var(--ink);
+  color: var(--on-butter);
 }
 
 /* Back to top — small index card button */
@@ -907,7 +977,6 @@ input[type="search"]::-webkit-search-decoration {
   }
 
   .recipe-card .recipe-tile {
-    font-size: 44px;
     margin-bottom: 8px;
   }
 

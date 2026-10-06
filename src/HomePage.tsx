@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Recipe } from "./types";
+import { useTheme } from "./theme";
 
 export function HomePage(props: {
   userName: string;
@@ -11,6 +12,7 @@ export function HomePage(props: {
 }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
+  const { theme, toggleTheme } = useTheme();
 
   const recipes = useQuery(api.recipes.searchRecipes, {
     search: search.trim() === "" ? undefined : search,
@@ -35,6 +37,15 @@ export function HomePage(props: {
           RecipeRush
         </a>
         <div className="nav-side">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            <span aria-hidden="true">{theme === "dark" ? "☀️" : "🌙"}</span>
+          </button>
           <button type="button" className="nav-link" onClick={props.onSignOut}>
             Log Out
           </button>
@@ -148,7 +159,7 @@ export function HomePage(props: {
                     className="recipe-card"
                     onClick={() => props.openRecipe(recipe._id)}
                   >
-                    <span className="recipe-tile" aria-hidden="true">{recipe.emoji}</span>
+                    <span className="recipe-tile" aria-hidden="true" />
                     <span className="recipe-title">{recipe.title}</span>
                     <span className="recipe-meta">
                       {recipe.prepMinutes + recipe.cookMinutes} minutes · {recipe.difficulty}
@@ -188,7 +199,6 @@ export function HomePage(props: {
                 onClick={() => props.openRecipe(recipe._id)}
               >
                 <span className="recipe-tile" aria-hidden="true">
-                  {recipe.emoji}
                   <span className="badge">Community</span>
                 </span>
                 <span className="recipe-title">{recipe.title}</span>

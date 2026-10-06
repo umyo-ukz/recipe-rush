@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTheme } from "./theme";
 
 type Mode = "signin" | "signup";
 
@@ -12,6 +13,7 @@ export function AuthPage(props: {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -43,7 +45,17 @@ export function AuthPage(props: {
           <span className="logomark" aria-hidden="true">🍳</span>
           RecipeRush
         </a>
-        <span />
+        <div className="nav-side">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            <span aria-hidden="true">{theme === "dark" ? "☀️" : "🌙"}</span>
+          </button>
+        </div>
       </nav>
 
       <section className="page-band">
