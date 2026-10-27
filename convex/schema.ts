@@ -3,16 +3,17 @@ import { v } from "convex/values";
 
 export default defineSchema({
   users: defineTable({
-    email: v.string(), // stored lowercase and trimmed
+    email: v.string(),
     name: v.string(),
-    passwordHash: v.string(), // PBKDF2-SHA256 hex hash
-    salt: v.string(), // PBKDF2 salt, hex
+    passwordHash: v.string(),
+    salt: v.string(),
+    dietaryPreferences: v.optional(v.array(v.string())),
   })
     .index("by_email", ["email"]),
 
   sessions: defineTable({
     userId: v.id("users"),
-    token: v.string(), // random 32-byte hex token, given to the client
+    token: v.string(),
     createdAt: v.number(),
   })
     .index("by_token", ["token"])
@@ -21,18 +22,26 @@ export default defineSchema({
   recipes: defineTable({
     title: v.string(),
     description: v.string(),
-    category: v.string(), // e.g. Breakfast, Main Dish, Dessert, Drinks, Salad, Snack, Soup
+    category: v.string(),
     cuisine: v.string(),
-    difficulty: v.string(), // Easy | Medium | Hard
+    difficulty: v.string(),
     prepMinutes: v.number(),
     cookMinutes: v.number(),
     servings: v.number(),
-    emoji: v.string(), // placeholder image for the card
+    emoji: v.string(),
     ingredients: v.array(v.string()),
     steps: v.array(v.string()),
-    // User uploads carry an author; built-in (featured) dishes have none.
+    dietTags: v.optional(v.array(v.string())),
     authorId: v.optional(v.id("users")),
     authorName: v.optional(v.string()),
   })
     .index("by_category", ["category"]),
+
+  savedRecipes: defineTable({
+    userId: v.id("users"),
+    recipeId: v.id("recipes"),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_recipe", ["userId", "recipeId"]),
 });

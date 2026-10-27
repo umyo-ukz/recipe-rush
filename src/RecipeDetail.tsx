@@ -1,14 +1,17 @@
 import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { useSavedRecipes } from "./useSavedRecipes";
+import { dietTagMeta } from "./dietary";
 
 export function RecipeDetail(props: {
   recipeId: string;
+  token: string;
   onBack: () => void;
   onMissing: () => void;
 }) {
-  // The route only hands us an arbitrary string; Convex validates ids server-side.
   const recipe = useQuery(api.recipes.getRecipe, { recipeId: props.recipeId as Id<"recipes"> });
+  const { savedIds, toggleSaved } = useSavedRecipes(props.token);
 
   if (recipe === undefined) {
     return (
@@ -18,7 +21,6 @@ export function RecipeDetail(props: {
     );
   }
   if (recipe === null) {
-    // Unknown id — surface it once, then let the router send us home.
     props.onMissing();
     return (
       <main className="boot">
@@ -26,6 +28,7 @@ export function RecipeDetail(props: {
       </main>
     );
   }
+  const saved = savedIds.has(recipe._id);
 
   return (
     <article>
@@ -34,7 +37,6 @@ export function RecipeDetail(props: {
           <span aria-hidden="true">← </span>Back to results
         </button>
         <a className="brand" href="#">
-          <span className="logomark" aria-hidden="true">🍳</span>
           RecipeRush
         </a>
         <span />
@@ -54,6 +56,28 @@ export function RecipeDetail(props: {
             <li>Suggested by <strong>{recipe.authorName}</strong></li>
           )}
         </ul>
+        <div className="detail-actions">
+          <button
+            type="button"
+            className={saved ? "btn btn-primary" : "btn btn-outline"}
+            onClick={() => void toggleSaved(recipe._id)}
+          >
+            {saved ? "♥ Saved to your recipe box" : "♡ Save to my recipe box"}
+          </button>
+          {(recipe.dietTags ?? []).length > 0 && (
+            <span className="diet-chips" aria-label="This dish is">
+              {(recipe.dietTags ?? []).map((tag) => (
+                <span
+                  key={tag}
+                  className="diet-chip"
+                  title={dietTagMeta(tag).blurb || undefined}
+                >
+                  {dietTagMeta(tag).emoji} {tag}
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
       </section>
 
       <div className="section-inner" style={{ paddingBottom: 64 }}>

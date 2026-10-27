@@ -28,6 +28,22 @@ CPTR361 (Software Engineering) at the University of the Southern Caribbean.
 - Sessions use rotating random tokens; "Log Out" terminates the session server-side, invalidating the token even on other devices.
 - Search matches recipe titles, descriptions and ingredients; category filtering uses a chip bar; a friendly empty state appears with no matches.
 
+## Sprint 2 Features
+
+| # | Story | Status |
+|---|-------|--------|
+| 7 | Save recipes | ✅ |
+| 8 | View saved recipes | ✅ |
+| 9 | Set dietary preferences | ✅ |
+| 10 | Search by available ingredients | ✅ |
+
+- **Save recipes (US-7):** every recipe card and detail view has a ♥ toggle; saves persist per account in Convex, survive logouts, and the heart state updates everywhere in real time (reactive queries).
+- **View saved recipes (US-8):** the **Saved ♥** page ("Your Recipe Box") lists saved dishes newest-first, with view/remove actions and a friendly empty state.
+- **Dietary preferences (US-9):** pick tags (Vegetarian, Vegan, Gluten-Free, Dairy-Free, Nut-Free) on the **Preferences** page; they're stored on the profile and filter Home automatically, with a yellow strip showing what's applied (pausable per visit). Home and pantry search both respect them.
+- **Search by ingredients (US-10):** the **My Pantry** page collects the ingredients you have as chips and ranks recipes by how many they use ("3 of your items"), best match first.
+- Every seeded and uploaded recipe derives diet tags from its ingredient list server-side (`deriveDietTags`), so preference filtering needs no manual curation of content.
+- User data is authorized per account: saved lists and preferences are keyed behind the session token server-side.
+
 ## Getting Started
 
 1. Install dependencies:
@@ -64,17 +80,24 @@ CPTR361 (Software Engineering) at the University of the Southern Caribbean.
 ## Project Structure
 
 ```
-convex/            Backend functions (schema, auth, recipes, seed data)
-  schema.ts        Database tables: users, sessions, recipes
-  auth.ts          createAccount, login, logout, me
-  recipes.ts       searchRecipes, listCategories, getRecipe, createRecipe, seed
-src/               Frontend (React)
-  App.tsx          Routing (hash-based): home ↔ recipe detail ↔ suggest, auth gate
-  AuthPage.tsx     Sign in / create account
-  HomePage.tsx     Featured + community recipe grids, search + category filter, logout
-  SuggestPage.tsx  Community recipe upload form
-  RecipeDetail.tsx Ingredients + steps view
-  session.ts       Session token storage + auth state hook
+convex/                 Backend functions (schema, auth, recipes, user data, seed data)
+  schema.ts             Tables: users, sessions, recipes, savedRecipes
+  auth.ts               createAccount, login, logout, me
+  recipes.ts            searchRecipes, searchByIngredients, getRecipe, createRecipe, seed
+  userData.ts           Saved recipes + dietary preferences (per-account, token-authorized)
+src/                    Frontend (React)
+  App.tsx               Routing (hash-based): home, recipe, suggest, saved, pantry, preferences
+  AuthPage.tsx          Sign in / create account
+  HomePage.tsx          Featured + community grids, search + category filter, diet strip, hearts
+  SavedPage.tsx         "Your Recipe Box" — saved list with view/remove
+  PantryPage.tsx        Ingredient ("what's in my fridge") search
+  PreferencesPage.tsx   Dietary preferences saved to profile
+  SuggestPage.tsx       Community recipe upload form
+  RecipeDetail.tsx      Ingredients + steps view, save button, diet tags
+  dietary.ts            Dietary tag metadata (mirrors DIETARY_TAGS in convex/userData.ts)
+  useSavedRecipes.ts    Saved-state hook shared by all recipe cards
+  SaveHeart.tsx         ♥ toggle used inside recipe cards
+  session.ts            Session token storage + auth state hook
 ```
 
 ## Lint & Type Check

@@ -70,7 +70,6 @@ export function SuggestPage(props: {
           <span aria-hidden="true">← </span>Back to results
         </button>
         <a className="brand" href="#">
-          <span className="logomark" aria-hidden="true">🍳</span>
           RecipeRush
         </a>
         <span />

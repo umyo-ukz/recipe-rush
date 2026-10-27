@@ -3,20 +3,28 @@ import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Recipe } from "./types";
 import { useTheme } from "./theme";
+import { SaveHeart } from "./SaveHeart";
+import { useSavedRecipes } from "./useSavedRecipes";
 
 export function HomePage(props: {
   userName: string;
+  token: string;
+  preferences: string[];
   onSignOut: () => void;
   onSuggest: () => void;
   openRecipe: (id: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
+  const [prefsPaused, setPrefsPaused] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { savedIds, toggleSaved } = useSavedRecipes(props.token);
 
+  const prefsActive = props.preferences.length > 0 && !prefsPaused;
   const recipes = useQuery(api.recipes.searchRecipes, {
     search: search.trim() === "" ? undefined : search,
     category: category ?? undefined,
+    dietaryPreferences: prefsActive ? props.preferences : undefined,
   });
   const categories =
     useQuery(api.recipes.listCategories, {})?.map((name) => name) ?? [];
@@ -25,7 +33,6 @@ export function HomePage(props: {
   const results = recipes ?? [];
   const filtersActive = category !== null || search !== "";
 
-  // Built-in dishes have no author; community uploads always do.
   const featured = results.filter((recipe) => recipe.authorId === undefined);
   const community = results.filter((recipe) => recipe.authorId !== undefined);
 
@@ -33,10 +40,18 @@ export function HomePage(props: {
     <main>
       <nav className="nav">
         <a className="brand" href="#">
-          <span className="logomark" aria-hidden="true">🍳</span>
           RecipeRush
         </a>
         <div className="nav-side">
+          <a className="nav-link" href="#/saved">
+            Saved ♥
+          </a>
+          <a className="nav-link" href="#/pantry">
+            My Pantry
+          </a>
+          <a className="nav-link" href="#/preferences">
+            Preferences
+          </a>
           <button
             type="button"
             className="theme-toggle"
@@ -62,8 +77,9 @@ export function HomePage(props: {
           </h1>
           <p className="hero-sub">
             RecipeRush finds recipe ideas for you with a simple search. Filter
-            by your favorite meal type, view ingredients and steps, or share
-            your own recipe with others. No cooking experience needed.
+            by your favorite meal type, search by the ingredients you already
+            have, save dishes you love, or share your own recipe. No cooking
+            experience needed.
           </p>
           <div className="searchbar">
             <span aria-hidden="true">⌕</span>
@@ -85,6 +101,40 @@ export function HomePage(props: {
       </section>
 
       <div className="section-inner">
+        {props.preferences.length > 0 && (
+          <div
+            className={
+              prefsActive ? "diet-strip diet-strip-active" : "diet-strip"
+            }
+          >
+            <span className="diet-strip-label">
+              <span aria-hidden="true">🥕</span>{" "}
+              {prefsActive ? "Fit to your plate:" : "Preferences paused:"}{" "}
+              <span className="diet-strip-tags">
+                {props.preferences.join(", ")}
+              </span>
+            </span>
+            <span className="diet-strip-actions">
+              <a className="text-link" href="#/preferences">
+                Adjust <span className="arrow" aria-hidden="true">→</span>
+              </a>
+              {prefsActive ? (
+                <button type="button" className="remove-link" onClick={() => setPrefsPaused(true)}>
+                  Show everything this visit
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="remove-link"
+                  onClick={() => setPrefsPaused(false)}
+                >
+                  Filter for me again
+                </button>
+              )}
+            </span>
+          </div>
+        )}
+
         <div className="tabs-row">
           <div className="tabs" role="tablist" aria-label="Filter recipes by category">
             <button
@@ -130,9 +180,11 @@ export function HomePage(props: {
             <div className="empty-state">
               <h3>Nothing in the recipe box</h3>
               <p>
-                {search !== ""
-                  ? "No dishes match your search. Try another word or ingredient, or reset the filters."
-                  : "No dishes in this category yet. Try another one — or suggest a dish of your own."}
+                {prefsActive
+                  ? "No dishes fit your dietary preferences in this filter. Try another category, or pause the preferences for this visit."
+                  : search !== ""
+                    ? "No dishes match your search. Try another word or ingredient, or reset the filters."
+                    : "No dishes in this category yet. Try another one — or suggest a dish of your own."}
               </p>
               <button
                 type="button"
@@ -159,7 +211,12 @@ export function HomePage(props: {
                     className="recipe-card"
                     onClick={() => props.openRecipe(recipe._id)}
                   >
-                    <span className="recipe-tile" aria-hidden="true" />
+                    <span className="recipe-tile" aria-hidden="true">
+                      <SaveHeart
+                        saved={savedIds.has(recipe._id)}
+                        onToggle={() => void toggleSaved(recipe._id)}
+                      />
+                    </span>
                     <span className="recipe-title">{recipe.title}</span>
                     <span className="recipe-meta">
                       {recipe.prepMinutes + recipe.cookMinutes} minutes · {recipe.difficulty}
@@ -200,6 +257,10 @@ export function HomePage(props: {
               >
                 <span className="recipe-tile" aria-hidden="true">
                   <span className="badge">Community</span>
+                  <SaveHeart
+                    saved={savedIds.has(recipe._id)}
+                    onToggle={() => void toggleSaved(recipe._id)}
+                  />
                 </span>
                 <span className="recipe-title">{recipe.title}</span>
                 <span className="recipe-meta">

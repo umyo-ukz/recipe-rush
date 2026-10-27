@@ -3,16 +3,31 @@ import { AuthPage } from "./AuthPage";
 import { HomePage } from "./HomePage";
 import { RecipeDetail } from "./RecipeDetail";
 import { SuggestPage } from "./SuggestPage";
+import { SavedPage } from "./SavedPage";
+import { PantryPage } from "./PantryPage";
+import { PreferencesPage } from "./PreferencesPage";
 import { useSession } from "./session";
 
 type Route =
   | { name: "home" }
   | { name: "recipe"; recipeId: string }
-  | { name: "suggest" };
+  | { name: "suggest" }
+  | { name: "saved" }
+  | { name: "pantry" }
+  | { name: "preferences" };
 
 function parseHash(): Route {
   if (window.location.hash.startsWith("#/suggest")) {
     return { name: "suggest" };
+  }
+  if (window.location.hash.startsWith("#/saved")) {
+    return { name: "saved" };
+  }
+  if (window.location.hash.startsWith("#/pantry")) {
+    return { name: "pantry" };
+  }
+  if (window.location.hash.startsWith("#/preferences")) {
+    return { name: "preferences" };
   }
   const match = /^#\/recipe\/(.+)$/.exec(window.location.hash);
   if (match !== null) {
@@ -21,18 +36,20 @@ function parseHash(): Route {
   return { name: "home" };
 }
 
+function goHome() {
+  window.location.hash = "";
+}
+
 export default function App() {
   const { session, loading, signIn, signUp, signOut } = useSession();
   const [route, setRoute] = useState<Route>(parseHash);
 
-  // Hash-based routing keeps sprint 1 dependency-free (no router library yet).
   useEffect(() => {
     const onHashChange = () => setRoute(parseHash());
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  // Not logged in: only the auth screen is reachable; reset any deep link.
   useEffect(() => {
     if (session === null && route.name !== "home") {
       window.location.hash = "";
@@ -56,12 +73,37 @@ export default function App() {
     return (
       <SuggestPage
         token={session.token}
-        onDone={() => {
-          window.location.hash = "";
-        }}
-        onBack={() => {
-          window.location.hash = "";
-        }}
+        onDone={goHome}
+        onBack={goHome}
+      />
+    );
+  }
+
+  if (route.name === "saved") {
+    return (
+      <SavedPage
+        token={session.token}
+        onBack={goHome}
+      />
+    );
+  }
+
+  if (route.name === "pantry") {
+    return (
+      <PantryPage
+        token={session.token}
+        preferences={session.user.preferences}
+        onBack={goHome}
+      />
+    );
+  }
+
+  if (route.name === "preferences") {
+    return (
+      <PreferencesPage
+        token={session.token}
+        preferences={session.user.preferences}
+        onBack={goHome}
       />
     );
   }
@@ -70,18 +112,17 @@ export default function App() {
     return (
       <RecipeDetail
         recipeId={route.recipeId}
-        onBack={() => {
-          window.location.hash = "";
-        }}
-        onMissing={() => {
-          window.location.hash = "";
-        }}
+        token={session.token}
+        onBack={goHome}
+        onMissing={goHome}
       />
     );
   }
   return (
     <HomePage
       userName={session.user.name}
+      token={session.token}
+      preferences={session.user.preferences}
       onSignOut={() => void signOut()}
       onSuggest={() => {
         window.location.hash = "#/suggest";

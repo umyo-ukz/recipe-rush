@@ -4,7 +4,6 @@ import { mutation, query } from "./_generated/server";
 const PBKDF2_ITERATIONS = 100_000;
 const encoder = new TextEncoder();
 
-// PBKDF2-SHA256 with a random salt, stored as hex (Web Crypto, Convex-safe).
 export async function hashPassword(password: string, salt: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -33,11 +32,6 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/**
- * Creates an account and signs the user in, returning a session token.
- * Returns { error } instead of throwing so the client can show a clean
- * message without Convex's internal error wrapping.
- */
 export const createAccount = mutation({
   args: { email: v.string(), name: v.string(), password: v.string() },
   handler: async (ctx, { email, name, password }) => {
@@ -75,7 +69,6 @@ export const createAccount = mutation({
   },
 });
 
-/** Verifies credentials and returns a session token. */
 export const login = mutation({
   args: { email: v.string(), password: v.string() },
   handler: async (ctx, { email, password }) => {
@@ -95,7 +88,6 @@ export const login = mutation({
   },
 });
 
-/** Terminates the caller's session so the token becomes unusable. */
 export const logout = mutation({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
@@ -110,7 +102,6 @@ export const logout = mutation({
   },
 });
 
-/** Returns the logged-in user for a session token, or null when not logged in. */
 export const me = query({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
@@ -125,6 +116,11 @@ export const me = query({
     if (user === null) {
       return null;
     }
-    return { id: user._id, email: user.email, name: user.name };
+    return {
+      id: user._id,
+      email: user.email,
+      name: user.name,
+      preferences: user.dietaryPreferences ?? [],
+    };
   },
 });

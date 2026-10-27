@@ -9,7 +9,7 @@ function readStoredToken(): string | null {
   try {
     return localStorage.getItem(SESSION_KEY);
   } catch {
-    return null; // storage unavailable (private window, blocked site data, …)
+    return null;
   }
 }
 
@@ -21,7 +21,6 @@ function storeToken(token: string | null) {
       localStorage.setItem(SESSION_KEY, token);
     }
   } catch {
-    // ignore — the session still works for this page load
   }
 }
 
@@ -30,11 +29,6 @@ export type Session = {
   user: SessionUser;
 };
 
-/**
- * Auth state backed by a Convex session token kept in localStorage.
- * The token is validated server-side; a stale token (e.g. a terminated
- * session) is treated as logged out.
- */
 export function useSession(): {
   session: Session | null;
   loading: boolean;
@@ -44,7 +38,6 @@ export function useSession(): {
 } {
   const [token, setToken] = useState(readStoredToken);
 
-  // An empty token looks up to nothing server-side; harmless no-op query.
   const user = useQuery(api.auth.me, { token: token ?? "" });
   const logoutMutation = useMutation(api.auth.logout);
   const loginMutation = useMutation(api.auth.login);
@@ -52,7 +45,6 @@ export function useSession(): {
 
   useEffect(() => {
     if (token !== null && user === null) {
-      // Session no longer valid server-side — drop the stale token from storage.
       storeToken(null);
     }
   }, [token, user]);

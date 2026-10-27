@@ -42,7 +42,6 @@ export function AuthPage(props: {
     <main>
       <nav className="nav">
         <a className="brand" href="#">
-          <span className="logomark" aria-hidden="true">🍳</span>
           RecipeRush
         </a>
         <div className="nav-side">

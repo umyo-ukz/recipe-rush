@@ -3,15 +3,50 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import { hashPassword, randomHex } from "./auth";
 import type { Id } from "./_generated/dataModel";
 
-/** Lists recipes, optionally narrowed by search term, category, and
- * built-in ("featured") vs user-uploaded ("community") source. */
+const MEAT_KEYWORDS =
+  /\b(chicken|chickens|beef|pork|bacon|ham|sausage|sausages|turkey|lamb|steak|duck|chorizo|salami|meat|pepperoni|oxtail|goat)\b/i;
+const FISH_KEYWORDS =
+  /\b(salmon|tuna|fish|shrimp|prawn|prawns|anchov|crab|lobster|mussels|sardine|sardines|cod|haddock|octopus|squid)\b/i;
+const DAIRY_KEYWORDS =
+  /\b(milk|cheese|cheeses|butter|cream|yogurt|yoghurt|mozzarella|parmesan|feta|pecorino|cheddar|whey|ghee|custard)\b/i;
+const EGG_KEYWORDS = /\b(eggs?|mayonnaise|mayo|aioli)\b/i;
+const GLUTEN_KEYWORDS =
+  /\b(flour|pasta|spaghetti|noodle|noodles|bread|tortilla|tortillas|orzo|wheat|soy sauce|couscous|baguette|roti|dumpling|dumplings|cracker|crackers|panko|naan|bulgur|barley|rye|pastry|biscuit|biscuits|oat|oats)\b/i;
+const NUT_KEYWORDS =
+  /\b(peanuts?|cashews?|almonds?|walnuts?|pecans?|hazelnuts?|pistachios?|macadamia|nut|nuts)\b/i;
+const HONEY_KEYWORDS = /\bhoney\b/i;
+
+export function deriveDietTags(ingredients: string[]): string[] {
+  const list = ingredients.join("\n");
+  const hasMeat = MEAT_KEYWORDS.test(list);
+  const hasFish = FISH_KEYWORDS.test(list);
+  const hasDairy = DAIRY_KEYWORDS.test(list);
+  const hasEgg = EGG_KEYWORDS.test(list);
+  const hasGluten = GLUTEN_KEYWORDS.test(list);
+  const hasNuts = NUT_KEYWORDS.test(list);
+  const hasHoney = HONEY_KEYWORDS.test(list);
+
+  const tags: string[] = [];
+  if (!hasMeat && !hasFish) {
+    tags.push("Vegetarian");
+    if (!hasDairy && !hasEgg && !hasHoney) {
+      tags.push("Vegan");
+    }
+  }
+  if (!hasGluten) tags.push("Gluten-Free");
+  if (!hasDairy) tags.push("Dairy-Free");
+  if (!hasNuts) tags.push("Nut-Free");
+  return tags;
+}
+
 export const searchRecipes = query({
   args: {
     search: v.optional(v.string()),
     category: v.optional(v.string()),
+    dietaryPreferences: v.optional(v.array(v.string())),
     source: v.optional(v.union(v.literal("featured"), v.literal("community"))),
   },
-  handler: async (ctx, { search, category, source }) => {
+  handler: async (ctx, { search, category, dietaryPreferences, source }) => {
     let results;
     if (category) {
       results = await ctx.db
@@ -22,11 +57,17 @@ export const searchRecipes = query({
       results = await ctx.db.query("recipes").collect();
     }
 
-    // Built-in dishes have no author; user uploads always do.
     if (source === "featured") {
       results = results.filter((recipe) => recipe.authorId === undefined);
     } else if (source === "community") {
       results = results.filter((recipe) => recipe.authorId !== undefined);
+    }
+
+    const preferences = dietaryPreferences ?? [];
+    if (preferences.length > 0) {
+      results = results.filter((recipe) =>
+        preferences.every((tag) => (recipe.dietTags ?? []).includes(tag)),
+      );
     }
 
     const term = search?.trim().toLowerCase() ?? "";
@@ -42,7 +83,51 @@ export const searchRecipes = query({
   },
 });
 
-/** Returns all distinct recipe categories for the filter bar. */
+export const searchByIngredients = query({
+  args: {
+    ingredients: v.array(v.string()),
+    dietaryPreferences: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, { ingredients, dietaryPreferences }) => {
+    let recipes = await ctx.db.query("recipes").collect();
+
+    const preferences = dietaryPreferences ?? [];
+    if (preferences.length > 0) {
+      recipes = recipes.filter((recipe) =>
+        preferences.every((tag) => (recipe.dietTags ?? []).includes(tag)),
+      );
+    }
+
+    const terms = ingredients
+      .flatMap((entry) => entry.split(/[,;]|\band\b/i))
+      .map((term) => term.trim().toLowerCase())
+      .filter((term) => term !== "");
+
+    const matches = recipes
+      .map((recipe) => {
+        const matched: string[] = [];
+        for (const term of terms) {
+          const hit = recipe.ingredients.find(
+            (line) => line.toLowerCase().includes(term),
+          );
+          if (hit !== undefined && !matched.includes(hit)) {
+            matched.push(hit);
+          }
+        }
+        return { recipe, matchedCount: matched.length, matchedIngredients: matched };
+      })
+      .filter((entry) => entry.matchedCount > 0);
+
+    matches.sort(
+      (a, b) =>
+        b.matchedCount - a.matchedCount ||
+        a.recipe.ingredients.length - b.recipe.ingredients.length ||
+        a.recipe.title.localeCompare(b.recipe.title),
+    );
+    return matches;
+  },
+});
+
 export const listCategories = query({
   args: {},
   handler: async (ctx) => {
@@ -51,13 +136,11 @@ export const listCategories = query({
   },
 });
 
-/** Returns a single recipe by id. */
 export const getRecipe = query({
   args: { recipeId: v.id("recipes") },
   handler: async (ctx, { recipeId }) => ctx.db.get(recipeId),
 });
 
-/** Creates a community recipe on behalf of the session's user. */
 export const createRecipe = mutation({
   args: {
     token: v.string(),
@@ -130,6 +213,7 @@ export const createRecipe = mutation({
       emoji,
       ingredients,
       steps,
+      dietTags: deriveDietTags(ingredients),
       authorId: user._id,
       authorName: user.name,
     });
@@ -152,8 +236,6 @@ type RecipeSeed = {
   steps: string[];
 };
 
-// Built-in recipes shown under Featured Meals. Kept deliberately
-// international — a little of everything, from Bangkok to Bologna.
 const featuredRecipes: RecipeSeed[] = [
   {
     title: "Garlic Herb Roast Chicken",
@@ -541,8 +623,6 @@ const featuredRecipes: RecipeSeed[] = [
   },
 ];
 
-// Demo cooks whose uploads fill the Community Uploads section. Accounts use
-// the shared demo password so teammates can sign in as them for testing.
 const demoCooks = [
   { name: "Maya Wong", email: "maya.wong@reciperush.test" },
   { name: "Lena Rossi", email: "lena.rossi@reciperush.test" },
@@ -550,11 +630,9 @@ const demoCooks = [
 ];
 const demoCookPassword = "secret123";
 
-// Sample user uploads, each credited to a demo cook above. No single country
-// hogs the list — every dish comes from somewhere new.
 const communitySeeds: (RecipeSeed & { author: number })[] = [
   {
-    author: 1, // Lena Rossi
+    author: 1,
     title: "Chicken Tikka Masala",
     description: "Charred chicken thighs in a glossy tomato-cream sauce — my Friday-night curry.",
     category: "Main Dish",
@@ -587,7 +665,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 0, // Maya Wong
+    author: 0,
     title: "Kimchi Fried Rice",
     description: "A 20-minute Korean diner classic — tangy kimchi, crispy rice edges and a runny egg.",
     category: "Main Dish",
@@ -618,7 +696,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 2, // Omar Haddad
+    author: 2,
     title: "Shakshuka",
     description: "Eggs poached in smoky spiced tomato and pepper sauce — scoop it up with warm bread.",
     category: "Breakfast",
@@ -649,7 +727,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 1, // Lena Rossi
+    author: 1,
     title: "Cacio e Pepe",
     description: "Four ingredients, no sauce pan — Roman pasta that clings with pepper and pecorino.",
     category: "Main Dish",
@@ -675,7 +753,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 0, // Maya Wong
+    author: 0,
     title: "Miso-Glazed Eggplant",
     description: "Sweet savoury miso caramelised over silky eggplant — a Japanese izakaya favourite.",
     category: "Main Dish",
@@ -704,7 +782,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 2, // Omar Haddad
+    author: 2,
     title: "Party Jollof Rice",
     description: "Smoky West African rice cooked in a rich blended pepper base — built for crowds.",
     category: "Main Dish",
@@ -735,7 +813,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 0, // Maya Wong
+    author: 0,
     title: "Chicken Adobo",
     description: "Philippines' comfort food — chicken braised in vinegar, soy and garlic until glossy.",
     category: "Main Dish",
@@ -765,7 +843,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 1, // Lena Rossi
+    author: 1,
     title: "Lemongrass Chicken Banh Mi",
     description: "A crusty baguette packed with lemongrass chicken, quick pickles and fresh herbs.",
     category: "Main Dish",
@@ -796,7 +874,7 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
     ],
   },
   {
-    author: 2, // Omar Haddad
+    author: 2,
     title: "Misir Wot (Spiced Red Lentils)",
     description: "Ethiopian lentils stewed in berbere until deeply red — scoop with soft injera.",
     category: "Main Dish",
@@ -828,8 +906,6 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
   },
 ];
 
-/** Finds a demo cook by email, creating the account when missing, and
- * returns the user id to attach to their seeded uploads. */
 async function ensureCook(
   ctx: MutationCtx,
   email: string,
@@ -851,11 +927,12 @@ async function ensureCook(
   });
 }
 
-/** Inserts the built-in catalog plus demo community uploads. */
-/** Inserts the built-in catalog plus demo community uploads. */
 async function seedDemoContent(ctx: MutationCtx): Promise<number> {
   for (const recipe of featuredRecipes) {
-    await ctx.db.insert("recipes", recipe);
+    await ctx.db.insert("recipes", {
+      ...recipe,
+      dietTags: deriveDietTags(recipe.ingredients),
+    });
   }
   for (const seed of communitySeeds) {
     const cook = demoCooks[seed.author];
@@ -871,6 +948,7 @@ async function seedDemoContent(ctx: MutationCtx): Promise<number> {
       emoji: seed.emoji,
       ingredients: seed.ingredients,
       steps: seed.steps,
+      dietTags: deriveDietTags(seed.ingredients),
       authorId: await ensureCook(ctx, cook.email, cook.name),
       authorName: cook.name,
     });
@@ -878,7 +956,6 @@ async function seedDemoContent(ctx: MutationCtx): Promise<number> {
   return featuredRecipes.length + communitySeeds.length;
 }
 
-/** Seeds the recipe database once; safe to run repeatedly. */
 export const seedRecipesIfEmpty = mutation({
   args: {},
   handler: async (ctx) => {
@@ -891,8 +968,6 @@ export const seedRecipesIfEmpty = mutation({
   },
 });
 
-/** Dev helper: clears every recipe and reseeds the full demo catalog.
- * Run with `npx convex run recipes:reseedDemoContent`. */
 export const reseedDemoContent = mutation({
   args: {},
   handler: async (ctx) => {
