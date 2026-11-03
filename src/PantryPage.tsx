@@ -162,6 +162,7 @@ export function PantryPage(props: {
   );
 }
 
+
 function PantryCard(props: {
   recipe: Recipe;
   matchedCount: number;
@@ -171,25 +172,51 @@ function PantryCard(props: {
   token: string;
 }) {
   const { recipe } = props;
+
   return (
-    <a
-      className="recipe-card"
-      href={`#/recipe/${recipe._id}`}
-    >
-      <span className="recipe-tile" aria-hidden="true">
-        <span className="match-badge">
-          {props.matchedCount} of your items
+    // Changed the outer card from an anchor to a div.
+    // This prevents the heart button from being nested inside a link.
+    <div className="recipe-card">
+
+      <div className="recipe-tile">
+
+        {/* The recipe tile has its own separate link. */}
+        <a
+          className="recipe-tile-link"
+          href={`#/recipe/${recipe._id}`}
+          aria-label={`View ${recipe.title}`}
+        >
+          <span className="match-badge">
+            {props.matchedCount} of your items
+          </span>
+        </a>
+
+        {/* The heart is now separate from the recipe link.
+            Clicking it will save or remove the recipe without navigating. */}
+        <SaveHeart
+          saved={props.saved}
+          onToggle={props.onToggleSaved}
+        />
+      </div>
+
+      {/* Recipe information has its own link to the details page. */}
+      <a
+        className="recipe-card-details"
+        href={`#/recipe/${recipe._id}`}
+      >
+        <span className="recipe-title">{recipe.title}</span>
+
+        <span className="recipe-meta">
+          {props.matchedIngredients.slice(0, 3).join(" · ")}
+          {props.matchedIngredients.length > 3 ? " and more" : ""}
         </span>
-        <SaveHeart saved={props.saved} onToggle={props.onToggleSaved} />
-      </span>
-      <span className="recipe-title">{recipe.title}</span>
-      <span className="recipe-meta">
-        {props.matchedIngredients.slice(0, 3).join(" · ")}
-        {props.matchedIngredients.length > 3 ? " and more" : ""}
-      </span>
-      <span className="text-link">
-        View recipe <span className="arrow" aria-hidden="true">→</span>
-      </span>
-    </a>
+
+        <span className="text-link">
+          View recipe <span className="arrow" aria-hidden="true">→</span>
+        </span>
+      </a>
+
+    </div>
   );
 }
+
