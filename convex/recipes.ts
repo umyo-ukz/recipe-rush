@@ -1,23 +1,68 @@
+
 import { v } from "convex/values";
-import { mutation, query, type MutationCtx } from "./_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { hashPassword, randomHex } from "./auth";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
+
+// ----------------------------------------------------
+// DIETARY KEYWORDS
+// These regular expressions check recipe ingredients
+// for foods that belong to different dietary groups.
+// The "i" flag makes the matching case-insensitive.
+// ----------------------------------------------------
 
 const MEAT_KEYWORDS =
   /\b(chicken|chickens|beef|pork|bacon|ham|sausage|sausages|turkey|lamb|steak|duck|chorizo|salami|meat|pepperoni|oxtail|goat)\b/i;
+
 const FISH_KEYWORDS =
   /\b(salmon|tuna|fish|shrimp|prawn|prawns|anchov|crab|lobster|mussels|sardine|sardines|cod|haddock|octopus|squid)\b/i;
+
 const DAIRY_KEYWORDS =
   /\b(milk|cheese|cheeses|butter|cream|yogurt|yoghurt|mozzarella|parmesan|feta|pecorino|cheddar|whey|ghee|custard)\b/i;
+
 const EGG_KEYWORDS = /\b(eggs?|mayonnaise|mayo|aioli)\b/i;
+
 const GLUTEN_KEYWORDS =
   /\b(flour|pasta|spaghetti|noodle|noodles|bread|tortilla|tortillas|orzo|wheat|soy sauce|couscous|baguette|roti|dumpling|dumplings|cracker|crackers|panko|naan|bulgur|barley|rye|pastry|biscuit|biscuits|oat|oats)\b/i;
+
 const NUT_KEYWORDS =
   /\b(peanuts?|cashews?|almonds?|walnuts?|pecans?|hazelnuts?|pistachios?|macadamia|nut|nuts)\b/i;
+
 const HONEY_KEYWORDS = /\bhoney\b/i;
 
+
+// ----------------------------------------------------
+// RECIPE IMAGE HANDLING
+// Checks where a recipe image is stored and retrieves
+// its URL so the frontend can display the image.
+// Convex Storage is used for uploaded user photos.
+// Cloudinary URLs are used for developer-added photos.
+// ----------------------------------------------------
+
+async function withImageUrl(ctx: QueryCtx, recipe: Doc<"recipes">) {
+  const imageUrl = recipe.imageStorageId
+    ? await ctx.storage.getUrl(recipe.imageStorageId)
+    : recipe.imageUrl;
+
+  return {
+    ...recipe,
+    imageUrl: imageUrl ?? undefined,
+  };
+}
+
+
+// ----------------------------------------------------
+// AUTOMATIC DIETARY TAGS
+// Checks the ingredients and creates dietary tags
+// such as Vegetarian, Vegan and Gluten-Free.
+// These tags are saved with each recipe.
+// ----------------------------------------------------
+
 export function deriveDietTags(ingredients: string[]): string[] {
+  // Combine all ingredients into one string for checking.
   const list = ingredients.join("\n");
+
+  // Check whether the ingredients contain restricted foods.
   const hasMeat = MEAT_KEYWORDS.test(list);
   const hasFish = FISH_KEYWORDS.test(list);
   const hasDairy = DAIRY_KEYWORDS.test(list);
@@ -26,18 +71,36 @@ export function deriveDietTags(ingredients: string[]): string[] {
   const hasNuts = NUT_KEYWORDS.test(list);
   const hasHoney = HONEY_KEYWORDS.test(list);
 
+  // Build the list of dietary tags for this recipe.
   const tags: string[] = [];
+
+  // A recipe without meat or fish can be vegetarian.
   if (!hasMeat && !hasFish) {
     tags.push("Vegetarian");
+
+    // A vegan recipe must also contain no dairy, eggs or honey.
     if (!hasDairy && !hasEgg && !hasHoney) {
       tags.push("Vegan");
     }
   }
+
+  // Add other dietary tags when the ingredients qualify.
   if (!hasGluten) tags.push("Gluten-Free");
   if (!hasDairy) tags.push("Dairy-Free");
   if (!hasNuts) tags.push("Nut-Free");
+
   return tags;
 }
+
+
+// ----------------------------------------------------
+// SEARCH RECIPES
+// Retrieves recipes and allows them to be filtered by:
+// - Search term
+// - Recipe category
+// - Dietary preferences
+// - Featured or community recipes
+// ----------------------------------------------------
 
 export const searchRecipes = query({
   args: {
@@ -46,8 +109,12 @@ export const searchRecipes = query({
     dietaryPreferences: v.optional(v.array(v.string())),
     source: v.optional(v.union(v.literal("featured"), v.literal("community"))),
   },
+
   handler: async (ctx, { search, category, dietaryPreferences, source }) => {
     let results;
+
+    // Use the category index when a category is selected.
+    // Otherwise, retrieve all recipes.
     if (category) {
       results = await ctx.db
         .query("recipes")
@@ -57,12 +124,14 @@ export const searchRecipes = query({
       results = await ctx.db.query("recipes").collect();
     }
 
+    // Separate built-in featured recipes from user submissions.
     if (source === "featured") {
       results = results.filter((recipe) => recipe.authorId === undefined);
     } else if (source === "community") {
       results = results.filter((recipe) => recipe.authorId !== undefined);
     }
 
+    // Only show recipes that contain every selected dietary tag.
     const preferences = dietaryPreferences ?? [];
     if (preferences.length > 0) {
       results = results.filter((recipe) =>
@@ -70,27 +139,42 @@ export const searchRecipes = query({
       );
     }
 
+    // Apply the search term when one was provided.
+    // Search through the title, description and ingredients.
     const term = search?.trim().toLowerCase() ?? "";
-    if (term === "") {
-      return results;
+    if (term !== "") {
+      results = results.filter(
+        (recipe) =>
+          recipe.title.toLowerCase().includes(term) ||
+          recipe.description.toLowerCase().includes(term) ||
+          recipe.ingredients.some((ingredient) => ingredient.toLowerCase().includes(term)),
+      );
     }
-    return results.filter(
-      (recipe) =>
-        recipe.title.toLowerCase().includes(term) ||
-        recipe.description.toLowerCase().includes(term) ||
-        recipe.ingredients.some((ingredient) => ingredient.toLowerCase().includes(term)),
-    );
+
+    // Return recipes with their uploaded image URLs.
+    return await Promise.all(results.map((recipe) => withImageUrl(ctx, recipe)));
   },
 });
+
+
+// ----------------------------------------------------
+// SEARCH BY PANTRY INGREDIENTS
+// Finds recipes that contain ingredients entered by
+// the user on the My Pantry page.
+// Recipes with more matching ingredients appear first.
+// ----------------------------------------------------
 
 export const searchByIngredients = query({
   args: {
     ingredients: v.array(v.string()),
     dietaryPreferences: v.optional(v.array(v.string())),
   },
+
   handler: async (ctx, { ingredients, dietaryPreferences }) => {
+    // Retrieve all recipes before checking their ingredients.
     let recipes = await ctx.db.query("recipes").collect();
 
+    // Apply the user's dietary preferences if selected.
     const preferences = dietaryPreferences ?? [];
     if (preferences.length > 0) {
       recipes = recipes.filter((recipe) =>
@@ -98,48 +182,190 @@ export const searchByIngredients = query({
       );
     }
 
+    // Split ingredient entries when users enter multiple items
+    // separated by commas, semicolons or the word "and".
+    // Convert everything to lowercase for easier matching.
     const terms = ingredients
       .flatMap((entry) => entry.split(/[,;]|\band\b/i))
       .map((term) => term.trim().toLowerCase())
       .filter((term) => term !== "");
 
+    // Check which recipe ingredients match the user's pantry.
     const matches = recipes
       .map((recipe) => {
         const matched: string[] = [];
+
         for (const term of terms) {
           const hit = recipe.ingredients.find(
             (line) => line.toLowerCase().includes(term),
           );
+
+          // Add a matching ingredient only once.
           if (hit !== undefined && !matched.includes(hit)) {
             matched.push(hit);
           }
         }
-        return { recipe, matchedCount: matched.length, matchedIngredients: matched };
+
+        return {
+          recipe,
+          matchedCount: matched.length,
+          matchedIngredients: matched,
+        };
       })
+
+      // Ignore recipes that do not match any pantry ingredients.
       .filter((entry) => entry.matchedCount > 0);
 
+    // Sort recipes by:
+    // 1. Most matching ingredients.
+    // 2. Fewest total ingredients.
+    // 3. Recipe title alphabetically.
     matches.sort(
       (a, b) =>
         b.matchedCount - a.matchedCount ||
         a.recipe.ingredients.length - b.recipe.ingredients.length ||
         a.recipe.title.localeCompare(b.recipe.title),
     );
-    return matches;
+
+    // Include each matching recipe's uploaded image URL.
+    return await Promise.all(
+      matches.map(async (entry) => ({
+        ...entry,
+        recipe: await withImageUrl(ctx, entry.recipe),
+      })),
+    );
   },
 });
+
+
+// ----------------------------------------------------
+// LIST RECIPE CATEGORIES
+// Retrieves all recipe categories, removes duplicates
+// and sorts the category names alphabetically.
+// ----------------------------------------------------
 
 export const listCategories = query({
   args: {},
   handler: async (ctx) => {
     const recipes = await ctx.db.query("recipes").collect();
+
     return Array.from(new Set(recipes.map((recipe) => recipe.category))).sort();
   },
 });
 
+
+// ----------------------------------------------------
+// GET ONE RECIPE
+// Retrieves a single recipe using its database ID.
+// Returns null if the recipe does not exist.
+// Also retrieves the recipe's image URL.
+// ----------------------------------------------------
+
 export const getRecipe = query({
   args: { recipeId: v.id("recipes") },
-  handler: async (ctx, { recipeId }) => ctx.db.get(recipeId),
+
+  handler: async (ctx, { recipeId }) => {
+    const recipe = await ctx.db.get(recipeId);
+
+    if (recipe === null) {
+      return null;
+    }
+
+    return await withImageUrl(ctx, recipe);
+  },
 });
+
+
+// ----------------------------------------------------
+// GENERATE RECIPE IMAGE UPLOAD URL
+// Creates a temporary Convex Storage upload URL.
+// The user must be logged in before uploading a photo.
+// ----------------------------------------------------
+
+export const generateRecipeUploadUrl = mutation({
+  args: { token: v.string() },
+
+  handler: async (ctx, { token }) => {
+    // Find the user's active session using their token.
+    const session = await ctx.db
+      .query("sessions")
+      .withIndex("by_token", (q) => q.eq("token", token))
+      .unique();
+
+    // Retrieve the account connected to that session.
+    const user = session === null ? null : await ctx.db.get(session.userId);
+
+    if (user === null) {
+      throw new Error("You must be logged in to upload a recipe photo.");
+    }
+
+    // Generate a temporary URL for uploading the image.
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+
+// ----------------------------------------------------
+// SET RECIPE IMAGE
+// Saves an uploaded Convex Storage image against a
+// recipe submitted by the currently logged-in user.
+// Also removes the previous uploaded image if replaced.
+// ----------------------------------------------------
+
+export const setRecipeImage = mutation({
+  args: {
+    token: v.string(),
+    recipeId: v.id("recipes"),
+    storageId: v.id("_storage"),
+  },
+
+  handler: async (ctx, args) => {
+    // Find the user's active session.
+    const session = await ctx.db
+      .query("sessions")
+      .withIndex("by_token", (q) => q.eq("token", args.token))
+      .unique();
+
+    const user = session === null ? null : await ctx.db.get(session.userId);
+
+    if (user === null) {
+      throw new Error("You must be logged in to update a recipe photo.");
+    }
+
+    // Check that the recipe exists.
+    const recipe = await ctx.db.get(args.recipeId);
+
+    if (recipe === null) {
+      throw new Error("Recipe not found.");
+    }
+
+    // Prevent users from changing photos on recipes submitted by someone else.
+    if (recipe.authorId !== user._id) {
+      throw new Error("You can only change photos on your own recipes.");
+    }
+
+    // Remember the previous image before attaching the new one.
+    const previousImageId = recipe.imageStorageId;
+
+    // Update the recipe with the new Convex Storage image ID.
+    await ctx.db.patch(args.recipeId, { imageStorageId: args.storageId });
+
+    // Delete the old file after the recipe points to the new image.
+    if (previousImageId && previousImageId !== args.storageId) {
+      await ctx.storage.delete(previousImageId);
+    }
+
+    return { success: true };
+  },
+});
+
+
+// ----------------------------------------------------
+// CREATE RECIPE
+// Allows a logged-in user to submit a new community
+// recipe. The function checks the submitted information,
+// validates it and saves the recipe in the database.
+// ----------------------------------------------------
 
 export const createRecipe = mutation({
   args: {
@@ -156,37 +382,55 @@ export const createRecipe = mutation({
     ingredients: v.array(v.string()),
     steps: v.array(v.string()),
   },
+
   handler: async (ctx, args) => {
+    // Verify the user's session before accepting a suggestion.
     const session = await ctx.db
       .query("sessions")
       .withIndex("by_token", (q) => q.eq("token", args.token))
       .unique();
+
     const user = session === null ? null : await ctx.db.get(session.userId);
+
     if (user === null) {
       return { error: "You must be logged in to suggest a dish." };
     }
 
+    // Remove unnecessary spaces from the submitted information.
     const title = args.title.trim();
     const description = args.description.trim();
     const category = args.category.trim();
     const cuisine = args.cuisine.trim();
     const difficulty = args.difficulty.trim();
+
+    // Use a default food emoji if the user does not provide one.
     let emoji = args.emoji.trim() || "🍲";
+
+    // Clean the ingredient and instruction lists.
     const ingredients = args.ingredients.map((line) => line.trim()).filter((line) => line !== "");
     const steps = args.steps.map((line) => line.trim()).filter((line) => line !== "");
 
+    // Check that the recipe title is long enough.
     if (title.length < 3) {
       return { error: "Please give your dish a name (at least 3 characters)." };
     }
+
+    // A description is required.
     if (description.length === 0) {
       return { error: "Please add a short description." };
     }
+
+    // Both category and cuisine must be provided.
     if (category.length === 0 || cuisine.length === 0) {
       return { error: "Please pick a category and add the cuisine." };
     }
+
+    // Only allow the three supported difficulty levels.
     if (!["Easy", "Medium", "Hard"].includes(difficulty)) {
       return { error: "Difficulty must be Easy, Medium or Hard." };
     }
+
+    // Make sure cooking times and servings are within valid limits.
     if (
       args.prepMinutes < 0 || args.prepMinutes > 600 ||
       args.cookMinutes < 0 || args.cookMinutes > 600 ||
@@ -194,13 +438,18 @@ export const createRecipe = mutation({
     ) {
       return { error: "Please check the times (0–600 min) and servings (1–50)." };
     }
+
+    // A recipe must contain at least one ingredient and one step.
     if (ingredients.length === 0 || steps.length === 0) {
       return { error: "Please add at least one ingredient and one step." };
     }
+
+    // Limit the emoji field to a maximum of eight characters.
     if (emoji.length > 8) {
       emoji = emoji.slice(0, 8);
     }
 
+    // Save the new recipe in the Convex database.
     const recipeId = await ctx.db.insert("recipes", {
       title,
       description,
@@ -213,14 +462,27 @@ export const createRecipe = mutation({
       emoji,
       ingredients,
       steps,
+
+      // Automatically generate dietary tags from the ingredients.
       dietTags: deriveDietTags(ingredients),
+
+      // Record which user submitted the recipe.
       authorId: user._id,
       authorName: user.name,
     });
 
+    // Return the new recipe ID so the frontend can use it.
     return { recipeId };
   },
 });
+
+
+// ----------------------------------------------------
+// RECIPE SEED TYPE
+// Defines the information required for built-in recipes
+// and demo community recipes.
+// imageUrl is optional because some recipes have no photo.
+// ----------------------------------------------------
 
 type RecipeSeed = {
   title: string;
@@ -234,7 +496,16 @@ type RecipeSeed = {
   emoji: string;
   ingredients: string[];
   steps: string[];
+  imageUrl?: string;
 };
+
+
+// ----------------------------------------------------
+// FEATURED RECIPES
+// These are the built-in recipes supplied with RecipeRush.
+// They are not submitted by ordinary users.
+// Their imageUrl can contain a Cloudinary image URL.
+// ----------------------------------------------------
 
 const featuredRecipes: RecipeSeed[] = [
   {
@@ -623,12 +894,29 @@ const featuredRecipes: RecipeSeed[] = [
   },
 ];
 
+
+// ----------------------------------------------------
+// DEMO COOK ACCOUNTS
+// These accounts are used as the authors of the sample
+// community recipes that appear when demo data is seeded.
+// ----------------------------------------------------
+
 const demoCooks = [
   { name: "Maya Wong", email: "maya.wong@reciperush.test" },
   { name: "Lena Rossi", email: "lena.rossi@reciperush.test" },
   { name: "Omar Haddad", email: "omar.haddad@reciperush.test" },
 ];
+
+// Password used when creating the sample demo accounts.
 const demoCookPassword = "secret123";
+
+
+// ----------------------------------------------------
+// COMMUNITY SEED RECIPES
+// These are example recipes that appear as community
+// submissions. The author number links each recipe
+// to one of the demo cooks above.
+// ----------------------------------------------------
 
 const communitySeeds: (RecipeSeed & { author: number })[] = [
   {
@@ -698,6 +986,10 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
   {
     author: 2,
     title: "Shakshuka",
+
+    // This is a developer-added Cloudinary image URL.
+    imageUrl: "https://res.cloudinary.com/u38xmy3y/image/upload/f_auto,q_auto/image_2026-11-19_161931938",
+
     description: "Eggs poached in smoky spiced tomato and pepper sauce — scoop it up with warm bread.",
     category: "Breakfast",
     cuisine: "Middle Eastern",
@@ -906,19 +1198,34 @@ const communitySeeds: (RecipeSeed & { author: number })[] = [
   },
 ];
 
+
+// ----------------------------------------------------
+// ENSURE DEMO COOK
+// Checks whether a demo cook account already exists.
+// If not, creates the account and securely hashes its
+// password before saving it in the users table.
+// ----------------------------------------------------
+
 async function ensureCook(
   ctx: MutationCtx,
   email: string,
   name: string,
 ): Promise<Id<"users">> {
+  // Search for an existing demo account using its email.
   const existing = await ctx.db
     .query("users")
     .withIndex("by_email", (q) => q.eq("email", email))
     .unique();
+
+  // Reuse the account if it already exists.
   if (existing !== null) {
     return existing._id;
   }
+
+  // Generate a salt and hash the demo password.
   const salt = randomHex(16);
+
+  // Create the demo user and return its database ID.
   return ctx.db.insert("users", {
     email,
     name,
@@ -927,15 +1234,31 @@ async function ensureCook(
   });
 }
 
+
+// ----------------------------------------------------
+// SEED DEMO CONTENT
+// Adds all built-in featured recipes and sample
+// community recipes to the database.
+// Returns the total number of recipes inserted.
+// ----------------------------------------------------
+
 async function seedDemoContent(ctx: MutationCtx): Promise<number> {
+  // Insert the featured recipes.
+  // These recipes do not have a community author.
   for (const recipe of featuredRecipes) {
     await ctx.db.insert("recipes", {
       ...recipe,
+
+      // Automatically generate dietary tags for each recipe.
       dietTags: deriveDietTags(recipe.ingredients),
     });
   }
+
+  // Insert the community recipes.
   for (const seed of communitySeeds) {
+    // Find the demo cook assigned to this sample recipe.
     const cook = demoCooks[seed.author];
+
     await ctx.db.insert("recipes", {
       title: seed.title,
       description: seed.description,
@@ -948,34 +1271,212 @@ async function seedDemoContent(ctx: MutationCtx): Promise<number> {
       emoji: seed.emoji,
       ingredients: seed.ingredients,
       steps: seed.steps,
+
+      // Save the Cloudinary image URL with the recipe.
+      imageUrl: seed.imageUrl,
+
+      // Generate dietary tags from the recipe ingredients.
       dietTags: deriveDietTags(seed.ingredients),
+
+      // Connect the recipe to its demo cook.
       authorId: await ensureCook(ctx, cook.email, cook.name),
       authorName: cook.name,
     });
   }
+
+  // Return the total number of featured and community recipes.
   return featuredRecipes.length + communitySeeds.length;
 }
 
+
+// ----------------------------------------------------
+// SEED RECIPES IF EMPTY
+// Checks whether the recipes table already contains data.
+// If it is empty, the sample recipes are inserted.
+// This prevents the same demo recipes being added again
+// whenever the mutation is called.
+// ----------------------------------------------------
+
 export const seedRecipesIfEmpty = mutation({
   args: {},
+
   handler: async (ctx) => {
+    // Check how many recipes currently exist.
     const existing = await ctx.db.query("recipes").collect();
+
+    // Do not seed again if recipes are already present.
     if (existing.length > 0) {
       return { seeded: false, count: existing.length };
     }
+
+    // Insert the initial demo content.
     const count = await seedDemoContent(ctx);
+
     return { seeded: true, count };
   },
 });
 
+
+// ----------------------------------------------------
+// RESEED DEMO CONTENT
+// Deletes all existing recipe records and inserts the
+// featured and community sample recipes again.
+// Use carefully because this removes existing recipes.
+// ----------------------------------------------------
+
 export const reseedDemoContent = mutation({
   args: {},
+
   handler: async (ctx) => {
+    // Retrieve all recipes currently stored in the database.
     const existing = await ctx.db.query("recipes").collect();
+
+    // Delete every existing recipe record.
     for (const recipe of existing) {
       await ctx.db.delete(recipe._id);
     }
+
+    // Insert the demo recipes again.
     const count = await seedDemoContent(ctx);
+
+    // Return the number of deleted and inserted recipes.
     return { cleared: existing.length, seeded: count };
+  },
+});
+
+
+// ----------------------------------------------------
+// DELETE RECIPE
+// Allows a logged-in user to delete their own recipe
+// suggestion. It also deletes the uploaded Convex image
+// and removes saved/favourite references to the recipe.
+// ----------------------------------------------------
+
+export const deleteRecipe = mutation({
+  args: {
+    token: v.string(),
+    recipeId: v.id("recipes"),
+  },
+
+  handler: async (ctx, args) => {
+    // Find the logged-in user's session.
+    const session = await ctx.db
+      .query("sessions")
+      .withIndex("by_token", (q) => q.eq("token", args.token))
+      .unique();
+
+    // Retrieve the user connected to the session.
+    const user = session === null
+      ? null
+      : await ctx.db.get(session.userId);
+
+    if (user === null) {
+      throw new Error("You must be logged in to delete a suggestion.");
+    }
+
+    // Find the recipe that the user wants to delete.
+    const recipe = await ctx.db.get(args.recipeId);
+
+    if (recipe === null) {
+      throw new Error("Recipe not found.");
+    }
+
+    // Only the person who submitted the recipe can delete it.
+    if (recipe.authorId !== user._id) {
+      throw new Error("You can only delete your own suggestions.");
+    }
+
+    // Delete the uploaded photo from Convex Storage.
+    // Cloudinary images are external URLs and are not deleted here.
+    if (recipe.imageStorageId) {
+      await ctx.storage.delete(recipe.imageStorageId);
+    }
+
+    // Find all saved/favourite entries connected to this recipe.
+    const savedEntries = await ctx.db
+      .query("savedRecipes")
+      .withIndex("by_recipe", (q) => q.eq("recipeId", args.recipeId))
+      .collect();
+
+    // Remove those saved/favourite references.
+    for (const entry of savedEntries) {
+      await ctx.db.delete(entry._id);
+    }
+
+    // Finally, delete the recipe itself from the database.
+    await ctx.db.delete(args.recipeId);
+
+    return { success: true };
+  },
+});
+
+
+// ----------------------------------------------------
+// UPDATE SHAKSHUKA IMAGE
+// Finds the existing Shakshuka recipe and replaces its
+// image URL with the selected Cloudinary image URL.
+// ----------------------------------------------------
+
+export const updateShakshukaImage = mutation({
+  args: {},
+
+  handler: async (ctx) => {
+    // Find the existing Shakshuka recipe.
+    const recipes = await ctx.db.query("recipes").collect();
+
+    const recipe = recipes.find(
+      (item) => item.title === "Shakshuka"
+    );
+
+    if (!recipe) {
+      throw new Error("Shakshuka recipe was not found.");
+    }
+
+    // Attach the Cloudinary image URL to the recipe.
+    await ctx.db.patch(recipe._id, {
+      imageUrl:
+        "https://res.cloudinary.com/u38xmy3y/image/upload/f_auto,q_auto/image_2026-11-19_161931938",
+    });
+
+    return {
+      success: true,
+      message: "Shakshuka image updated successfully.",
+    };
+  },
+});
+
+
+// ----------------------------------------------------
+// UPDATE RECIPE IMAGE
+// Allows a developer to update the image URL of an
+// existing recipe by supplying its title and new URL.
+// This is used for developer-managed Cloudinary images.
+// ----------------------------------------------------
+
+export const updateRecipeImage = mutation({
+  args: {
+    title: v.string(),
+    imageUrl: v.string(),
+  },
+
+  handler: async (ctx, { title, imageUrl }) => {
+    // Retrieve the recipes and find the requested title.
+    const recipes = await ctx.db.query("recipes").collect();
+
+    // Compare titles without considering uppercase/lowercase.
+    const recipe = recipes.find(
+      (item) => item.title.toLowerCase() === title.toLowerCase(),
+    );
+
+    if (!recipe) {
+      throw new Error(`Recipe "${title}" was not found.`);
+    }
+
+    // Replace the recipe's existing image URL.
+    await ctx.db.patch(recipe._id, {
+      imageUrl,
+    });
+
+    return `Image updated for ${recipe.title}`;
   },
 });

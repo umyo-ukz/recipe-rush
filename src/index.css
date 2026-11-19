@@ -1,3 +1,9 @@
+
+/* =========================================================
+   1. THEME VARIABLES
+   Defines the colours, fonts, sizes and shared design values.
+   ========================================================= */
+
 :root {
   --paper: #f7f1e6;
   --card: #fffdf8;
@@ -27,6 +33,7 @@
   color-scheme: light;
 }
 
+/* Dark theme colour overrides. */
 [data-theme="dark"] {
   --paper: #221b13;
   --card: #2c241b;
@@ -43,14 +50,11 @@
   color-scheme: dark;
 }
 
-html.theme-fade,
-html.theme-fade *,
-html.theme-fade *::before,
-html.theme-fade *::after {
-  transition: background-color 0.3s ease, color 0.3s ease,
-    border-color 0.3s ease, box-shadow 0.3s ease,
-    outline-color 0.3s ease, fill 0.3s ease !important;
-}
+
+/* =========================================================
+   2. GLOBAL STYLES
+   Applies the basic styling used throughout the application.
+   ========================================================= */
 
 * {
   box-sizing: border-box;
@@ -86,20 +90,42 @@ textarea {
   font: inherit;
 }
 
+a {
+  color: inherit;
+}
+
+/* Highlights selected text. */
 ::selection {
   background: var(--butter);
   color: var(--on-butter);
 }
 
-a {
-  color: inherit;
-}
-
+/* Makes keyboard navigation easier to see. */
 :focus-visible {
   outline: 3px solid var(--clay);
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* Smoothly transitions colours when switching themes. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    outline-color 0.3s ease,
+    fill 0.3s ease !important;
+}
+
+
+/* =========================================================
+   3. HEADINGS AND TEXT
+   Controls the appearance of page titles and descriptions.
+   ========================================================= */
 
 .display-heading {
   font-family: var(--font-display);
@@ -111,6 +137,7 @@ a {
   margin: 0;
 }
 
+/* Highlights a word inside the main heading. */
 .display-heading .tone {
   background: var(--butter);
   color: var(--on-butter);
@@ -143,6 +170,32 @@ a {
   color: var(--soft);
 }
 
+.hero-sub {
+  font-size: 18px;
+  color: var(--soft);
+  max-width: 50ch;
+  margin: 16px 0 0;
+}
+
+.band-note {
+  font-size: 17px;
+  color: var(--soft);
+  margin: 12px 0 36px;
+  max-width: 56ch;
+}
+
+.empty-note {
+  color: var(--soft);
+  font-size: 17px;
+  padding: 24px 0;
+}
+
+
+/* =========================================================
+   4. BUTTONS AND LINKS
+   Shared styles for buttons and clickable text.
+   ========================================================= */
+
 .btn {
   font-weight: 700;
   font-size: 16px;
@@ -152,10 +205,15 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease,
-    translate 0.1s ease, box-shadow 0.1s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    translate 0.1s ease,
+    box-shadow 0.1s ease;
 }
 
+/* Main action button. */
 .btn-primary {
   background: var(--clay);
   color: var(--card);
@@ -171,6 +229,7 @@ a {
   box-shadow: 1px 1px 0 var(--shadow-ink);
 }
 
+/* Secondary outlined button. */
 .btn-outline {
   border: 1.5px solid var(--ink);
   background: transparent;
@@ -182,6 +241,7 @@ a {
   background: var(--butter);
 }
 
+/* Disabled button appearance. */
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -191,6 +251,7 @@ a {
   background: var(--clay);
 }
 
+/* Text links used throughout the application. */
 .text-link {
   font-weight: 700;
   font-size: 16px;
@@ -209,21 +270,22 @@ a {
   text-decoration: underline;
 }
 
-.badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  background: var(--butter);
-  color: var(--on-butter);
-  border: 1.5px solid var(--ink);
-  border-radius: 8px;
+.remove-link {
   font-weight: 700;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 3px 10px;
-  rotate: -2deg;
+  font-size: 16px;
+  min-height: 48px;
+  color: var(--clay);
 }
+
+.remove-link:hover {
+  text-decoration: underline;
+}
+
+
+/* =========================================================
+   5. NAVIGATION BAR
+   Styles the main navigation and theme toggle.
+   ========================================================= */
 
 .nav {
   display: flex;
@@ -253,6 +315,22 @@ a {
   gap: 20px;
 }
 
+.nav-link {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.nav-link:hover {
+  color: var(--clay);
+}
+
+/* Light and dark theme toggle button. */
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -272,20 +350,11 @@ a {
   background: var(--tint);
 }
 
-.nav-link {
-  font-weight: 600;
-  font-size: 16px;
-  color: var(--ink);
-  text-decoration: none;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 6px;
-}
 
-.nav-link:hover {
-  color: var(--clay);
-}
+/* =========================================================
+   6. HOME PAGE HERO SECTION
+   Styles the welcome heading, description and illustration.
+   ========================================================= */
 
 .hero {
   max-width: var(--page-max-width);
@@ -301,13 +370,7 @@ a {
   min-width: 0;
 }
 
-.hero-sub {
-  font-size: 18px;
-  color: var(--soft);
-  max-width: 50ch;
-  margin: 16px 0 0;
-}
-
+/* Decorative illustration beside the welcome text. */
 .hero-frame {
   width: 100%;
   aspect-ratio: 1;
@@ -323,6 +386,12 @@ a {
   justify-content: center;
   font-size: clamp(96px, 12vw, 150px);
 }
+
+
+/* =========================================================
+   7. SEARCH BAR
+   Styles the main recipe search field and clear button.
+   ========================================================= */
 
 .searchbar {
   position: relative;
@@ -362,12 +431,14 @@ a {
   border-color: var(--clay);
 }
 
+/* Removes the browser's default search clear icon. */
 input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
 }
 
+/* Custom clear-search button. */
 .search-clear {
   position: absolute;
   right: 8px;
@@ -384,6 +455,12 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--ink);
   background: var(--tint);
 }
+
+
+/* =========================================================
+   8. CATEGORY TABS AND FILTERS
+   Styles category selection and filter reset controls.
+   ========================================================= */
 
 .tabs-row {
   display: flex;
@@ -423,6 +500,7 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--tint);
 }
 
+/* Appearance of the currently selected category. */
 .tab.active {
   background: var(--butter);
   color: var(--on-butter);
@@ -442,6 +520,12 @@ input[type="search"]::-webkit-search-decoration {
   text-decoration: underline;
 }
 
+
+/* =========================================================
+   9. PAGE LAYOUT AND SECTION CONTAINERS
+   Controls the width and spacing of page sections.
+   ========================================================= */
+
 .section-inner {
   max-width: var(--page-max-width);
   margin: 0 auto;
@@ -452,20 +536,42 @@ input[type="search"]::-webkit-search-decoration {
   padding: clamp(48px, 6vw, 64px) 0;
 }
 
+/* Tinted background used for the community section. */
 .band-tint {
   background: var(--tint);
-}
-
-.band-note {
-  font-size: 17px;
-  color: var(--soft);
-  margin: 12px 0 36px;
-  max-width: 56ch;
 }
 
 .featured-block {
   margin-bottom: 64px;
 }
+
+.page-band {
+  padding: clamp(40px, 6vw, 80px) 24px clamp(40px, 6vw, 64px);
+}
+
+.form-inner {
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.page-header {
+  padding: clamp(32px, 5vw, 56px) 0 8px;
+}
+
+.page-header .display-heading {
+  font-size: clamp(34px, 4.4vw, 52px);
+}
+
+.page-header .hero-sub {
+  margin-top: 16px;
+}
+
+
+/* =========================================================
+   10. RECIPE CARDS AND RECIPE GRID
+   Styles the recipe cards displayed on different pages.
+   ========================================================= */
 
 .recipe-grid {
   display: grid;
@@ -500,6 +606,7 @@ input[type="search"]::-webkit-search-decoration {
   box-shadow: 1px 1px 0 var(--shadow-ink);
 }
 
+/* Square image area at the top of each recipe card. */
 .recipe-card .recipe-tile {
   position: relative;
   display: flex;
@@ -511,8 +618,10 @@ input[type="search"]::-webkit-search-decoration {
   border: 1.5px dashed var(--line-soft);
   border-radius: var(--radius-tile);
   margin-bottom: 12px;
+  overflow: hidden;
 }
 
+/* Recipe title and preparation information. */
 .recipe-title {
   font-weight: 700;
   font-size: 19px;
@@ -530,11 +639,158 @@ input[type="search"]::-webkit-search-decoration {
   margin-top: 12px;
 }
 
-.empty-note {
-  color: var(--soft);
-  font-size: 17px;
-  padding: 24px 0;
+/* Keeps recipe links visually consistent with the cards. */
+.recipe-tile-link,
+.recipe-title-link,
+.recipe-card-details {
+  color: inherit;
+  text-decoration: none;
 }
+
+.recipe-tile-link,
+.recipe-title-link {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.recipe-card-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Community recipe label. */
+.badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: var(--butter);
+  color: var(--on-butter);
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  rotate: -2deg;
+}
+
+
+/* =========================================================
+   11. RECIPE IMAGES
+   Displays recipe photos or emoji placeholders.
+   ========================================================= */
+
+.recipe-tile {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Ensures uploaded photos fill the recipe image area. */
+.recipe-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+
+/* Displays the recipe emoji when no photo is available. */
+.recipe-image-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+}
+
+/* Additional badge used for ingredient-matching results. */
+.match-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: var(--butter);
+  color: var(--on-butter);
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 3px 10px;
+  rotate: -2deg;
+}
+
+
+/* =========================================================
+   12. SAVED RECIPES AND FAVOURITE HEART
+   Styles the save button and saved-recipe actions.
+   ========================================================= */
+
+.save-heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 1;
+  background: var(--card);
+  border: 1.5px solid var(--line-soft);
+  border-radius: 50%;
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.12s ease,
+    translate 0.12s ease;
+  cursor: pointer;
+}
+
+.save-heart:hover {
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+}
+
+.save-heart:active {
+  translate: 1px 1px;
+  box-shadow: 1px 1px 0 var(--shadow-ink);
+}
+
+.save-heart.saved {
+  border: 1.5px solid var(--ink);
+}
+
+.saved-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.saved-note {
+  border: 1.5px solid var(--ink);
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+
+
+/* =========================================================
+   13. EMPTY STATES
+   Styles messages displayed when there are no recipe results.
+   ========================================================= */
 
 .empty-state {
   max-width: 36rem;
@@ -555,6 +811,125 @@ input[type="search"]::-webkit-search-decoration {
   margin-bottom: 24px;
 }
 
+
+/* =========================================================
+   14. DIETARY PREFERENCES
+   Styles the dietary preference notice and preference chips.
+   ========================================================= */
+
+.diet-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+  padding: 12px 18px;
+  background: var(--butter);
+  color: var(--on-butter);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-card);
+  box-shadow: var(--push);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.diet-strip.diet-strip-active {
+  translate: 0 0;
+}
+
+/* Changes the appearance when dietary filters are paused. */
+.diet-strip:not(.diet-strip-active) {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.diet-strip .diet-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+
+.diet-strip .remove-link {
+  color: inherit;
+  font-size: 15px;
+  min-height: 44px;
+}
+
+.diet-strip .text-link {
+  font-size: 15px;
+  color: inherit;
+}
+
+.diet-strip:not(.diet-strip-active) .text-link {
+  color: var(--clay);
+}
+
+/* Container for dietary preference choices. */
+.pref-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pref-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  background: var(--paper);
+  border: 1.5px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
+  min-height: 116px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.pref-chip:hover {
+  border-color: var(--ink);
+}
+
+/* Appearance of a selected dietary preference. */
+.pref-chip.picked {
+  background: var(--butter);
+  color: var(--on-butter);
+  border: 2px solid var(--ink);
+  box-shadow: var(--push);
+}
+
+.pref-emoji {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.pref-tag {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.pref-blurb {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+
+.pref-chip.picked .pref-blurb {
+  color: var(--on-butter);
+}
+
+.prefs-hint {
+  margin: 20px 0 4px;
+  font-size: 15px;
+}
+
+
+/* =========================================================
+   15. FORMS AND INPUT FIELDS
+   Shared styles for recipe forms and user input fields.
+   ========================================================= */
+
 .soft-card {
   position: relative;
   background: var(--card);
@@ -564,6 +939,7 @@ input[type="search"]::-webkit-search-decoration {
   padding: clamp(32px, 4vw, 44px) clamp(24px, 4vw, 40px);
 }
 
+/* Small decorative label attached to a form card. */
 .card-tab {
   position: absolute;
   top: -15px;
@@ -593,6 +969,7 @@ input[type="search"]::-webkit-search-decoration {
   margin-bottom: 8px;
 }
 
+/* Standard appearance for form inputs and dropdowns. */
 .form-card input,
 .form-card select,
 .form-card textarea {
@@ -612,6 +989,9 @@ input[type="search"]::-webkit-search-decoration {
 .form-card textarea {
   min-height: 0;
   padding: 14px 16px;
+  resize: vertical;
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 .form-card input::placeholder,
@@ -625,12 +1005,7 @@ input[type="search"]::-webkit-search-decoration {
   border-color: var(--clay);
 }
 
-.form-card textarea {
-  resize: vertical;
-  font-size: 16px;
-  line-height: 1.6;
-}
-
+/* Custom dropdown arrow. */
 .form-card select {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%232b2118'/%3E%3C/svg%3E");
@@ -639,6 +1014,7 @@ input[type="search"]::-webkit-search-decoration {
   padding-right: 46px;
 }
 
+/* Changes the dropdown arrow for dark mode. */
 [data-theme="dark"] .form-card select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%23f2e9dc'/%3E%3C/svg%3E");
 }
@@ -649,6 +1025,7 @@ input[type="search"]::-webkit-search-decoration {
   margin-top: 24px;
 }
 
+/* Displays form validation messages. */
 .form-error {
   border: 1.5px dashed var(--clay);
   border-radius: 10px;
@@ -659,16 +1036,7 @@ input[type="search"]::-webkit-search-decoration {
   margin: 16px 0 8px;
 }
 
-.page-band {
-  padding: clamp(40px, 6vw, 80px) 24px clamp(40px, 6vw, 64px);
-}
-
-.form-inner {
-  width: 100%;
-  max-width: 36rem;
-  margin: 0 auto;
-}
-
+/* Tabs used to switch between form sections. */
 .form-tabs {
   display: flex;
   gap: 10px;
@@ -696,16 +1064,19 @@ input[type="search"]::-webkit-search-decoration {
   border: 2px solid var(--ink);
 }
 
+/* Places form fields side by side. */
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 16px;
 }
 
+/* Uses three columns when the row contains at least three labels. */
 .field-row:has(label:nth-child(3)) {
   grid-template-columns: 1fr 1fr 1fr;
 }
 
+/* Emoji selection buttons. */
 .emoji-pick {
   display: flex;
   flex-wrap: wrap;
@@ -735,6 +1106,12 @@ input[type="search"]::-webkit-search-decoration {
   border: 2px solid var(--ink);
 }
 
+
+/* =========================================================
+   16. RECIPE DETAIL PAGE
+   Styles the recipe description, image, ingredients and steps.
+   ========================================================= */
+
 .detail-hero {
   max-width: 900px;
   margin: 0 auto;
@@ -754,6 +1131,7 @@ input[type="search"]::-webkit-search-decoration {
   margin-bottom: 20px;
 }
 
+/* Recipe preparation and cooking information. */
 .detail-stats {
   list-style: none;
   display: flex;
@@ -770,6 +1148,7 @@ input[type="search"]::-webkit-search-decoration {
   font-weight: 700;
 }
 
+/* Main container for recipe details. */
 .detail-sheet {
   background: var(--card);
   border: 1.5px solid var(--ink);
@@ -778,12 +1157,14 @@ input[type="search"]::-webkit-search-decoration {
   padding: clamp(28px, 4vw, 48px);
 }
 
+/* Separates recipe information into two columns. */
 .detail-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(32px, 5vw, 64px);
 }
 
+/* Recipe photo or emoji container. */
 .detail-photo {
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -797,6 +1178,7 @@ input[type="search"]::-webkit-search-decoration {
   margin: 20px 0 24px;
 }
 
+/* Recipe ingredients list. */
 .ingredient-list {
   margin: 20px 0 0;
   padding: 0;
@@ -813,6 +1195,7 @@ input[type="search"]::-webkit-search-decoration {
   border-bottom: 1.5px dashed var(--line);
 }
 
+/* Numbered cooking instructions. */
 .step-list {
   margin: 24px 0 0;
   padding: 0;
@@ -847,6 +1230,134 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--on-butter);
 }
 
+/* Recipe action buttons. */
+.detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+/* Dietary tags displayed on recipe details. */
+.diet-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diet-chip {
+  border: 1.5px dashed var(--line-soft);
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--card);
+}
+
+
+/* =========================================================
+   17. MY PANTRY
+   Styles the ingredient input, Add button and ingredient chips.
+   ========================================================= */
+
+.pantry-card {
+  width: 100%;
+  max-width: none;
+  margin-top: 40px;
+}
+
+.pantry-input > span {
+  display: block;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+/* Places the ingredient input and Add button in one row. */
+.pantry-searchbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+  max-width: none;
+}
+
+/* Allows the ingredient input to use the available space. */
+.pantry-searchbar input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  padding: 8px 20px 8px 48px;
+}
+
+/* Keeps the Add button at a consistent width on desktop. */
+.pantry-searchbar .pantry-add {
+  width: auto;
+  flex: 0 0 96px;
+  min-width: 96px;
+}
+
+.pantry-add {
+  min-width: 96px;
+}
+
+.pantry-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Displays added ingredients as removable chips. */
+.pantry-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.pantry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--tint);
+  border: 1.5px solid var(--ink);
+  border-radius: 9999px;
+  padding: 8px 10px 8px 16px;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* Remove button inside each ingredient chip. */
+.chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.chip-remove:hover {
+  color: var(--card);
+  background: var(--clay);
+}
+
+/* Recipe results based on pantry ingredients. */
+.pantry-results {
+  margin-top: 40px;
+}
+
+
+/* =========================================================
+   18. BACK TO TOP BUTTON
+   Keeps a shortcut visible while scrolling down the page.
+   ========================================================= */
+
 .to-top {
   position: fixed;
   bottom: 24px;
@@ -869,359 +1380,106 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--butter);
 }
 
-.page-header {
-  padding: clamp(32px, 5vw, 56px) 0 8px;
-}
 
-.page-header .display-heading {
-  font-size: clamp(34px, 4.4vw, 52px);
-}
+/* =========================================================
+   19. DELETE CONFIRMATION MODAL
+   Styles the custom popup used before deleting a recipe.
+   ========================================================= */
 
-.page-header .hero-sub {
-  margin-top: 16px;
-}
-
-.save-heart {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+.delete-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  font-size: 22px;
-  line-height: 1;
-  background: var(--card);
-  border: 1.5px solid var(--line-soft);
-  border-radius: 50%;
-  box-shadow: 2px 2px 0 var(--shadow-ink);
-  transition: border-color 0.15s ease, box-shadow 0.12s ease,
-    translate 0.12s ease;
-  cursor: pointer;
+  padding: 20px;
+  background: rgba(15, 20, 30, 0.65);
+  backdrop-filter: blur(5px);
 }
 
-.save-heart:hover {
-  border-color: var(--ink);
-  box-shadow: 3px 3px 0 var(--shadow-ink);
-}
-
-.save-heart:active {
-  translate: 1px 1px;
-  box-shadow: 1px 1px 0 var(--shadow-ink);
-}
-
-.save-heart.saved {
-  border: 1.5px solid var(--ink);
-}
-
-.match-badge {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: var(--butter);
-  color: var(--on-butter);
-  border: 1.5px solid var(--ink);
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 12px;
-  padding: 3px 10px;
-  rotate: -2deg;
-}
-
-.recipe-tile-link,
-.recipe-title-link {
-  text-decoration: none;
-  color: inherit;
+.delete-modal {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
+  max-width: 430px;
+  padding: 32px;
+  border-radius: 20px;
 
-.saved-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  width: 100%;
-  margin-top: 12px;
-}
-
-.remove-link {
-  font-weight: 700;
-  font-size: 16px;
-  min-height: 48px;
-  color: var(--clay);
-}
-
-.remove-link:hover {
-  text-decoration: underline;
-}
-
-.diet-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  margin-top: 32px;
-  padding: 12px 18px;
-  background: var(--butter);
-  color: var(--on-butter);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-card);
-  box-shadow: var(--push);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.diet-strip.diet-strip-active {
-  translate: 0 0;
-}
-
-.diet-strip:not(.diet-strip-active) {
+  /* Uses the actual theme variables so the modal works in both themes. */
   background: var(--card);
   color: var(--ink);
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  animation: deleteModalAppear 0.2s ease-out;
 }
 
-.diet-strip .diet-strip-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px 20px;
-  flex-wrap: wrap;
+.delete-modal-icon {
+  font-size: 36px;
+  margin-bottom: 14px;
 }
 
-.diet-strip .remove-link {
-  color: inherit;
-  font-size: 15px;
-  min-height: 44px;
-}
-
-.diet-strip .text-link {
-  font-size: 15px;
-  color: inherit;
-}
-
-.diet-strip:not(.diet-strip-active) .text-link {
-  color: var(--clay);
-}
-
-.detail-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: 24px;
-}
-
-.diet-chips {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.diet-chip {
-  border: 1.5px dashed var(--line-soft);
-  border-radius: 9999px;
-  padding: 6px 14px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--card);
-}
-
-.pantry-card {
-  width: 100%;
-  max-width: none;
-  margin-top: 40px;
-}
-
-.pantry-input > span {
-  display: block;
-  font-weight: 700;
-  font-size: 16px;
-  margin-bottom: 8px;
-}
-
-.pantry-searchbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 0;
-  max-width: none;
-}
-
-.pantry-searchbar input {
-  flex: 1;
-  padding: 8px 20px 8px 48px;
-}
-
-.pantry-add {
-  min-width: 96px;
-}
-
-.pantry-add:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-
-/* Fix Pantry ingredient input and Add button sizing for Maximized Desktop - Sathya-om */
-.pantry-searchbar input {
-  flex: 1 1 0;
-  width: 0;
-  min-width: 0;
-}
-
-.pantry-searchbar .pantry-add {
-  width: auto;
-  flex: 0 0 96px;
-  min-width: 96px;
-}
-
-/* Restore responsive Pantry layout on smaller screens - Sathya-om*/
-@media (max-width: 820px) {
-  .pantry-searchbar {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-  }
-
-  .pantry-searchbar input {
-    flex: 0 1 auto;
-    width: 100%;
-    min-width: 0;
-  }
-  .pantry-searchbar > span {
-  top: 28px;
-  left: 20px;
-  translate: 0 -50%;
-}
-
-  .pantry-searchbar .pantry-add {
-    width: 100%;
-    min-width: 0;
-    flex: 0 0 auto;
-  }
-}
-
-.pantry-chips {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.pantry-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--tint);
-  border: 1.5px solid var(--ink);
-  border-radius: 9999px;
-  padding: 8px 10px 8px 16px;
-  font-weight: 600;
-  font-size: 16px;
-}
-
-.chip-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  font-size: 13px;
-  color: var(--soft);
-}
-
-.chip-remove:hover {
-  color: var(--card);
-  background: var(--clay);
-}
-
-.pantry-results {
-  margin-top: 40px;
-}
-
-.field-label {
-  display: block;
-  font-weight: 700;
-  font-size: 16px;
-  margin: 28px 0 12px;
-}
-
-.pref-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.pref-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  text-align: left;
-  background: var(--paper);
-  border: 1.5px solid var(--line-soft);
-  border-radius: var(--radius-card);
-  padding: 16px 18px;
-  min-height: 116px;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.pref-chip:hover {
-  border-color: var(--ink);
-}
-
-.pref-chip.picked {
-  background: var(--butter);
-  color: var(--on-butter);
-  border: 2px solid var(--ink);
-  box-shadow: var(--push);
-}
-
-.pref-emoji {
+.delete-modal h2 {
+  margin: 0 0 12px;
   font-size: 24px;
-  line-height: 1;
 }
 
-.pref-tag {
-  font-weight: 700;
-  font-size: 17px;
+.delete-modal p {
+  line-height: 1.6;
+  margin: 0 0 22px;
 }
 
-.pref-blurb {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--soft);
+.delete-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.pref-chip.picked .pref-blurb {
-  color: var(--on-butter);
+/* Red button used for the final delete action. */
+.delete-confirm-button {
+  background: #c83d3d;
+  color: white;
+  border: 1px solid #c83d3d;
 }
 
-.prefs-hint {
-  margin: 20px 0 4px;
-  font-size: 15px;
+.delete-confirm-button:hover {
+  background: #a92e2e;
+  border-color: #a92e2e;
 }
 
-.saved-note {
-  border: 1.5px solid var(--ink);
-  background: var(--tint);
-  border-radius: 10px;
-  padding: 12px 16px;
-  font-size: 16px;
-  font-weight: 600;
-  margin: 16px 0 8px;
+.delete-confirm-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
+
+/* Displays an error if deleting the recipe fails. */
+.delete-error {
+  color: #c83d3d;
+  margin-top: 10px;
+}
+
+/* Animation when the confirmation modal appears. */
+@keyframes deleteModalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+
+/* =========================================================
+   20. TABLET AND SMALLER SCREENS
+   Adjusts navigation, page layouts and Pantry controls.
+   ========================================================= */
 
 @media (max-width: 820px) {
+
+  /* Stacks the navigation items vertically. */
   .nav {
     flex-direction: column;
   }
@@ -1230,6 +1488,12 @@ input[type="search"]::-webkit-search-decoration {
     text-align: center;
   }
 
+  .nav-side {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* Places the hero content in one column. */
   .hero {
     grid-template-columns: 1fr;
   }
@@ -1240,45 +1504,66 @@ input[type="search"]::-webkit-search-decoration {
     font-size: 110px;
   }
 
+  /* Stacks recipe detail columns. */
   .detail-grid {
     grid-template-columns: 1fr;
   }
 
+  /* Stacks form fields vertically. */
   .field-row,
   .field-row:has(label:nth-child(3)) {
     grid-template-columns: 1fr;
   }
 
-  .nav-side {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
+  /* Stacks the dietary preference notice and its actions. */
   .diet-strip,
   .diet-strip .diet-strip-actions {
     flex-direction: column;
     align-items: flex-start;
   }
 
+  /* Displays preference choices in one column. */
   .pref-grid {
     grid-template-columns: 1fr;
   }
 
+  /* Stacks the Pantry input and Add button on smaller screens. */
   .pantry-searchbar {
     flex-direction: column;
     align-items: stretch;
+    width: 100%;
   }
 
   .pantry-searchbar input {
+    flex: 0 1 auto;
+    width: 100%;
+    min-width: 0;
     font-size: 16px;
   }
 
-  .pantry-add {
+  /* Repositions the Pantry search icon for the stacked layout. */
+  .pantry-searchbar > span {
+    top: 28px;
+    left: 20px;
+    translate: 0 -50%;
+  }
+
+  .pantry-searchbar .pantry-add {
     width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
   }
 }
 
+
+/* =========================================================
+   21. MOBILE SCREENS
+   Makes recipe cards and the delete modal fit smaller screens.
+   ========================================================= */
+
 @media (max-width: 640px) {
+
+  /* Displays two recipe cards per row on mobile. */
   .recipe-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
@@ -1307,20 +1592,29 @@ input[type="search"]::-webkit-search-decoration {
     font-size: 14px;
   }
 
+  /* Hides the arrow to save space on small screens. */
   .recipe-card .text-link .arrow {
     display: none;
   }
 }
 
-/* Keep recipe links visually consistent with the original cards. */
-.recipe-tile-link,
-.recipe-card-details {
-  color: inherit;
-  text-decoration: none;
-}
 
-.recipe-card-details {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+/* =========================================================
+   22. VERY SMALL MOBILE SCREENS
+   Adjusts the delete confirmation popup for narrow displays.
+   ========================================================= */
+
+@media (max-width: 480px) {
+
+  .delete-modal {
+    padding: 24px 20px;
+  }
+
+  .delete-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .delete-modal-actions button {
+    width: 100%;
+  }
 }
