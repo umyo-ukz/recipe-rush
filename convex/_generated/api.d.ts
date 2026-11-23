@@ -9,6 +9,8 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as planning from "../planning.js";
+import type * as recommendations from "../recommendations.js";
 import type * as recipes from "../recipes.js";
 import type * as userData from "../userData.js";
 
@@ -20,6 +22,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  planning: typeof planning;
+  recommendations: typeof recommendations;
   recipes: typeof recipes;
   userData: typeof userData;
 }>;

@@ -101,4 +101,42 @@ export default defineSchema({
     // Finds all users who saved a particular recipe.
     // Also helps remove saved references when a recipe is deleted.
     .index("by_recipe", ["recipeId"]),
+
+
+  mealPlans: defineTable({
+    userId: v.id("users"),
+    weekStart: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_week", ["userId", "weekStart"]),
+
+
+  mealPlanEntries: defineTable({
+    planId: v.id("mealPlans"),
+    userId: v.id("users"),
+    weekStart: v.string(),
+    day: v.number(),
+    slot: v.union(
+      v.literal("Breakfast"),
+      v.literal("Lunch"),
+      v.literal("Dinner"),
+    ),
+    recipeId: v.id("recipes"),
+    createdAt: v.number(),
+  })
+    .index("by_plan", ["planId"])
+    .index("by_plan_slot", ["planId", "day", "slot"])
+    .index("by_user_week", ["userId", "weekStart"]),
+
+
+  shoppingChecks: defineTable({
+    userId: v.id("users"),
+    weekStart: v.string(),
+    itemKey: v.string(),
+    checked: v.boolean(),
+    updatedAt: v.number(),
+  })
+    .index("by_user_week", ["userId", "weekStart"])
+    .index("by_user_week_item", ["userId", "weekStart", "itemKey"]),
 });

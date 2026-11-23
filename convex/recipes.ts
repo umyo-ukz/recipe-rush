@@ -39,7 +39,7 @@ const HONEY_KEYWORDS = /\bhoney\b/i;
 // Cloudinary URLs are used for developer-added photos.
 // ----------------------------------------------------
 
-async function withImageUrl(ctx: QueryCtx, recipe: Doc<"recipes">) {
+export async function withImageUrl(ctx: QueryCtx, recipe: Doc<"recipes">) {
   const imageUrl = recipe.imageStorageId
     ? await ctx.storage.getUrl(recipe.imageStorageId)
     : recipe.imageUrl;

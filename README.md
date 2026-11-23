@@ -44,6 +44,32 @@ CPTR361 (Software Engineering) at the University of the Southern Caribbean.
 - Every seeded and uploaded recipe derives diet tags from its ingredient list server-side (`deriveDietTags`), so preference filtering needs no manual curation of content.
 - User data is authorized per account: saved lists and preferences are keyed behind the session token server-side.
 
+## Sprint 3 Features
+
+| # | Story | Status |
+|---|-------|--------|
+| 11 | Create a meal plan | ✅ |
+| 12 | Add recipes to specific days and meal slots | ✅ |
+| 13 | Remove or change planned recipes | ✅ |
+| 14 | View the weekly plan at a glance | ✅ |
+
+- **Meal plans (US-11):** the **Meal Plan** page creates a plan for the selected week and stores it against the signed-in account. Week navigation moves backward and forward seven days at a time.
+- **Planned meals (US-12):** each day has Breakfast, Lunch and Dinner slots. The recipe picker searches the whole recipe box and assigns the chosen dish to that exact day and slot.
+- **Changes (US-13):** every assigned meal has **Change** and **Remove** actions; changes overwrite the slot and persist immediately in Convex.
+- **Weekly view (US-14):** all seven days are shown together, and empty slots are clearly marked with an **Add meal** button.
+
+## Sprint 4 Features
+
+| # | Story | Status |
+|---|-------|--------|
+| 15 | Generate a shopping list | ✅ |
+| 16 | Receive recipe recommendations | ✅ |
+| 17 | Share recipes | ✅ |
+
+- **Shopping list (US-15):** the **Shopping List** page aggregates ingredients from every recipe in the week's plan. Repeated items are combined (quantities and units are added up), duplicates appear only once, and checked items persist per account and week.
+- **Recommendations (US-16):** the **For You** page ranks recipes using saved recipes and dietary preferences, explains why each dish was suggested, and excludes dishes already saved.
+- **Sharing (US-17):** the recipe detail page has a **Share recipe** button that opens the native share sheet where supported and otherwise copies a link. Shared links open a public, read-only recipe view (`#/share/<recipeId>`), so recipients can read the recipe without signing in.
+
 ## Getting Started
 
 1. Install dependencies:
@@ -81,19 +107,26 @@ CPTR361 (Software Engineering) at the University of the Southern Caribbean.
 
 ```
 convex/                 Backend functions (schema, auth, recipes, user data, seed data)
-  schema.ts             Tables: users, sessions, recipes, savedRecipes
+  schema.ts             Tables: users, sessions, recipes, savedRecipes, mealPlans, mealPlanEntries, shoppingChecks
   auth.ts               createAccount, login, logout, me
   recipes.ts            searchRecipes, searchByIngredients, getRecipe, createRecipe, seed
   userData.ts           Saved recipes + dietary preferences (per-account, token-authorized)
+  planning.ts           Meal plans, planned meals, aggregated shopping lists and check-offs
+  recommendations.ts    Personalised recipe ranking from saved recipes and preferences
 src/                    Frontend (React)
-  App.tsx               Routing (hash-based): home, recipe, suggest, saved, pantry, preferences
+  App.tsx               Routing (hash-based): home, recipe, suggest, saved, pantry, preferences, planner, shopping, recommendations, share
   AuthPage.tsx          Sign in / create account
   HomePage.tsx          Featured + community grids, search + category filter, diet strip, hearts
   SavedPage.tsx         "Your Recipe Box" — saved list with view/remove
   PantryPage.tsx        Ingredient ("what's in my fridge") search
   PreferencesPage.tsx   Dietary preferences saved to profile
   SuggestPage.tsx       Community recipe upload form
-  RecipeDetail.tsx      Ingredients + steps view, save button, diet tags
+  MealPlannerPage.tsx   Seven-day planner with day/meal slots and a recipe picker
+  ShoppingPage.tsx      Aggregated, checkable shopping list for a planned week
+  RecommendationsPage.tsx "For You" recipe suggestions with reasons
+  SharedRecipePage.tsx  Public read-only view for shared recipe links
+  RecipeDetail.tsx      Ingredients + steps view, save/share buttons, diet tags
+  week.ts               Week keys, week navigation and date labels
   dietary.ts            Dietary tag metadata (mirrors DIETARY_TAGS in convex/userData.ts)
   useSavedRecipes.ts    Saved-state hook shared by all recipe cards
   SaveHeart.tsx         ♥ toggle used inside recipe cards

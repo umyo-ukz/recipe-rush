@@ -1617,4 +1617,364 @@ input[type="search"]::-webkit-search-decoration {
   .delete-modal-actions button {
     width: 100%;
   }
+
+  .planner-toolbar,
+  .planner-toolbar-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .planner-board {
+    padding: 18px 14px;
+  }
+
+  .share-cta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
+
+.planner-page,
+.shopping-page,
+.recommendations-page {
+  padding-bottom: 64px;
+}
+
+.planner-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 28px 0 16px;
+}
+
+.planner-toolbar-title,
+.planner-toolbar-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.planner-toolbar-title strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.planner-toolbar-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.planner-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.planner-error {
+  margin-bottom: 16px;
+}
+
+.planner-board {
+  padding: 24px;
+  overflow-x: auto;
+}
+
+.planner-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
+  gap: 12px;
+  min-width: 1070px;
+}
+
+.planner-day {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.planner-day-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.planner-day-title span {
+  font-size: 15px;
+}
+
+.planner-day-title strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.planner-day-title.is-today {
+  color: var(--clay);
+}
+
+.planner-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--line-soft);
+}
+
+.planner-slot:last-child {
+  border-bottom: none;
+}
+
+.planner-slot-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--soft);
+}
+
+.planner-add {
+  width: 100%;
+  min-height: 58px;
+  border: 1.5px dashed var(--line-soft);
+  border-radius: 10px;
+  color: var(--soft);
+  font-weight: 600;
+  text-align: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.planner-add:hover:not(:disabled) {
+  background: var(--tint);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.planner-add:disabled,
+.planner-slot-actions button:disabled,
+.picker-result:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.planner-meal {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  text-decoration: none;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.planner-meal:hover {
+  color: var(--clay);
+}
+
+.planner-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 20, 30, 0.65);
+  backdrop-filter: blur(5px);
+}
+
+.picker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(80vh, 680px);
+  animation: deleteModalAppear 0.2s ease-out;
+}
+
+.picker-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.picker-close {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--soft);
+}
+
+.picker-close:hover {
+  color: var(--clay);
+}
+
+.picker-panel .searchbar {
+  margin-bottom: 0;
+}
+
+.picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.picker-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.picker-result:hover:not(:disabled) {
+  background: var(--tint);
+  border-color: var(--ink);
+}
+
+.picker-emoji {
+  font-size: 30px;
+  width: 44px;
+  text-align: center;
+}
+
+.picker-result-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-result-copy strong {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.picker-result-copy span {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.shopping-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 12px;
+}
+
+.shopping-card {
+  padding: 12px 24px;
+}
+
+.shopping-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shopping-item {
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--line-soft);
+}
+
+.shopping-item:last-child {
+  border-bottom: none;
+}
+
+.shopping-item label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.shopping-item input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  accent-color: var(--clay);
+}
+
+.shopping-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shopping-item-copy strong {
+  font-size: 17px;
+}
+
+.shopping-item.is-checked .shopping-item-copy strong {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
+.recommendations-count {
+  margin: 20px 0;
+}
+
+.recommendation-reason {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--clay);
+}
+
+.share-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 260px;
+}
+
+.share-note {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.share-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.share-cta .band-note {
+  max-width: 60ch;
+}
+

@@ -81,6 +81,18 @@ export function HomePage(props: {
             Saved ♥
           </a>
 
+          <a className="nav-link" href="#/planner">
+            Meal Plan
+          </a>
+
+          <a className="nav-link" href="#/shopping">
+            Shopping List
+          </a>
+
+          <a className="nav-link" href="#/recommendations">
+            For You
+          </a>
+
           <a className="nav-link" href="#/pantry">
             My Pantry
           </a>
@@ -138,8 +150,9 @@ export function HomePage(props: {
           <p className="hero-sub">
             RecipeRush finds recipe ideas for you with a simple search. Filter
             by your favorite meal type, search by the ingredients you already
-            have, save dishes you love, or share your own recipe. No cooking
-            experience needed.
+            have, save dishes you love, plan your week, take one shopping list
+            to the store, or share your own recipe. No cooking experience
+            needed.
           </p>
 
           {/* Allows users to search for recipes by dish name or ingredient. */}

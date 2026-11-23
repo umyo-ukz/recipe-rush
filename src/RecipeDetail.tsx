@@ -44,6 +44,7 @@ export function RecipeDetail(props: {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [shareNote, setShareNote] = useState("");
 
   // ============================================================
   // DELETE RECIPE
@@ -79,6 +80,40 @@ export function RecipeDetail(props: {
       );
 
       setIsDeleting(false);
+    }
+  }
+
+  async function handleShare() {
+    const url = `${window.location.origin}${window.location.pathname}#/share/${props.recipeId}`;
+
+    try {
+      if (navigator.share !== undefined) {
+        await navigator.share({
+          title: recipe?.title ?? "RecipeRush recipe",
+          text: "Take a look at this recipe on RecipeRush",
+          url,
+        });
+        return;
+      }
+
+      if (navigator.clipboard !== undefined) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = url;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        document.execCommand("copy");
+        field.remove();
+      }
+      setShareNote("Link copied — send it to a friend.");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+      setShareNote(url);
     }
   }
 
@@ -201,6 +236,22 @@ export function RecipeDetail(props: {
               ? "♥ Saved to your recipe box"
               : "♡ Save to my recipe box"}
           </button>
+
+          <span className="share-wrap">
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => void handleShare()}
+            >
+              ↗ Share recipe
+            </button>
+
+            {shareNote !== "" && (
+              <span className="share-note" role="status">
+                {shareNote}
+              </span>
+            )}
+          </span>
 
           {/* Displays any dietary tags assigned to the recipe. */}
           {(recipe.dietTags ?? []).length > 0 && (

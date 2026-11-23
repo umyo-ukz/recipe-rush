@@ -6,7 +6,12 @@ import { SuggestPage } from "./SuggestPage";
 import { SavedPage } from "./SavedPage";
 import { PantryPage } from "./PantryPage";
 import { PreferencesPage } from "./PreferencesPage";
+import { MealPlannerPage } from "./MealPlannerPage";
+import { ShoppingPage } from "./ShoppingPage";
+import { RecommendationsPage } from "./RecommendationsPage";
+import { SharedRecipePage } from "./SharedRecipePage";
 import { useSession } from "./session";
+import { isWeekKey, weekStartKey } from "./week";
 
 type Route =
   | { name: "home" }
@@ -14,24 +19,55 @@ type Route =
   | { name: "suggest" }
   | { name: "saved" }
   | { name: "pantry" }
-  | { name: "preferences" };
+  | { name: "preferences" }
+  | { name: "planner"; week: string }
+  | { name: "shopping"; week: string }
+  | { name: "recommendations" }
+  | { name: "share"; recipeId: string };
+
+function hashWeek(): string {
+  const hash = window.location.hash;
+  const queryIndex = hash.indexOf("?");
+  const params = new URLSearchParams(
+    queryIndex === -1 ? "" : hash.slice(queryIndex + 1),
+  );
+  const value = params.get("week");
+  return isWeekKey(value) ? value : weekStartKey();
+}
 
 function parseHash(): Route {
-  if (window.location.hash.startsWith("#/suggest")) {
+  const hash = window.location.hash;
+
+  if (hash.startsWith("#/suggest")) {
     return { name: "suggest" };
   }
-  if (window.location.hash.startsWith("#/saved")) {
+  if (hash.startsWith("#/saved")) {
     return { name: "saved" };
   }
-  if (window.location.hash.startsWith("#/pantry")) {
+  if (hash.startsWith("#/pantry")) {
     return { name: "pantry" };
   }
-  if (window.location.hash.startsWith("#/preferences")) {
+  if (hash.startsWith("#/preferences")) {
     return { name: "preferences" };
   }
-  const match = /^#\/recipe\/(.+)$/.exec(window.location.hash);
-  if (match !== null) {
-    return { name: "recipe", recipeId: match[1] };
+  if (hash.startsWith("#/planner")) {
+    return { name: "planner", week: hashWeek() };
+  }
+  if (hash.startsWith("#/shopping")) {
+    return { name: "shopping", week: hashWeek() };
+  }
+  if (hash.startsWith("#/recommendations")) {
+    return { name: "recommendations" };
+  }
+
+  const shareMatch = /^#\/share\/([^?]+)/.exec(hash);
+  if (shareMatch !== null) {
+    return { name: "share", recipeId: shareMatch[1] };
+  }
+
+  const recipeMatch = /^#\/recipe\/(.+)$/.exec(hash);
+  if (recipeMatch !== null) {
+    return { name: "recipe", recipeId: recipeMatch[1].split("?")[0] };
   }
   return { name: "home" };
 }
@@ -51,7 +87,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (session === null && route.name !== "home") {
+    if (session === null && route.name !== "home" && route.name !== "share") {
       window.location.hash = "";
     }
   }, [session, route]);
@@ -63,6 +99,10 @@ export default function App() {
         <p className="meta-note">Loading…</p>
       </main>
     );
+  }
+
+  if (route.name === "share") {
+    return <SharedRecipePage recipeId={route.recipeId} />;
   }
 
   if (session === null) {
@@ -80,12 +120,7 @@ export default function App() {
   }
 
   if (route.name === "saved") {
-    return (
-      <SavedPage
-        token={session.token}
-        onBack={goHome}
-      />
-    );
+    return <SavedPage token={session.token} onBack={goHome} />;
   }
 
   if (route.name === "pantry") {
@@ -105,6 +140,38 @@ export default function App() {
         preferences={session.user.preferences}
         onBack={goHome}
       />
+    );
+  }
+
+  if (route.name === "planner") {
+    return (
+      <MealPlannerPage
+        token={session.token}
+        week={route.week}
+        onBack={goHome}
+        onWeekChange={(week) => {
+          window.location.hash = `#/planner?week=${week}`;
+        }}
+      />
+    );
+  }
+
+  if (route.name === "shopping") {
+    return (
+      <ShoppingPage
+        token={session.token}
+        week={route.week}
+        onBack={goHome}
+        onWeekChange={(week) => {
+          window.location.hash = `#/shopping?week=${week}`;
+        }}
+      />
+    );
+  }
+
+  if (route.name === "recommendations") {
+    return (
+      <RecommendationsPage token={session.token} onBack={goHome} />
     );
   }
 
